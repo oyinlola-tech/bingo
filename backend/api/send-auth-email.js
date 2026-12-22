@@ -50,7 +50,9 @@ export default async function handler(req,res) {
           ? 'sender_domain_unverified' : message.includes('api key') ? 'api_key_rejected' : 'other_validation';
         console.error('Auth email provider rejected request', JSON.stringify({
           name: String(error.name || 'unknown').replace(/[^a-zA-Z0-9_]/g,'').slice(0,60),
-          status: error.statusCode || 0, reason
+          status: error.statusCode || 0, reason,
+          detail: message.replace(/[a-z0-9._%+-]+@[a-z0-9.-]+/gi,'[redacted]')
+            .replace(/[a-z0-9_-]{24,}/gi,'[redacted]').slice(0,300)
         }));
         throw new Error('Delivery failed');
       }
