@@ -77,6 +77,50 @@ async function ensurePassengerApp() {
       (existing.domain && existing.domain !== 'bingo.oluwayemi.me')) {
     throw new Error('A Passenger app named bingo exists with a different path or domain; refusing to change it');
   }
+  return existing || { name: 'bingo', domain: 'bingo.oluwayemi.me', path: app, base_uri: '/' };
+}
+
+function records(data) {
+  if (Array.isArray(data)) return data;
+  if (!data || typeof data !== 'object') return [];
+  for (const key of ['files','applications','data']) if (Array.isArray(data[key])) return data[key];
+  return Object.values(data).filter(value => value && typeof value === 'object');
+}
+
+function field(record, names) {
+  for (const name of names) if (typeof record?.[name] === 'string' || typeof record?.[name] === 'number') return record[name];
+  return '';
+}
+
+async function reportHostingState(application) {
+  const safeApp = {
+    name: field(application, ['name','app_name']),
+    domain: field(application, ['domain']),
+    path: field(application, ['path']),
+    base_uri: field(application, ['base_uri']),
+    enabled: field(application, ['enabled']),
+    deployment_mode: field(application, ['deployment_mode']),
+  };
+  console.log('cPanel Passenger app:', JSON.stringify(safeApp));
+  try {
+    const entries = records(await uapi('Fileman','list_files',{ dir: '/home/' + CPANEL_USER, show_hidden: '1' }));
+    const env = entries.find(item => field(item,['file','filename','name','basename']) === '.bingo.env');
+    console.log('cPanel environment file:', env
+      ? JSON.stringify({ exists: true, bytes: field(env,['size','filesize']) })
+      : JSON.stringify({ exists: false }));
+  } catch {
+    console.log('cPanel environment file: metadata lookup unavailable');
+  }
+  try {
+    const response = await fetch('https://bingo.oluwayemi.me/api/challenge', {
+      redirect: 'manual', signal: AbortSignal.timeout(15000),
+    });
+    console.log('Public app route:', JSON.stringify({ status: response.status,
+      content_type: response.headers.get('content-type') || '' }));
+    await response.body?.cancel();
+  } catch (error) {
+    console.log('Public app route: request failed (' + (error?.cause?.code || error?.name || 'network') + ')');
+  }
 }
 
 // Upload an isolated release before switching the startup files.
@@ -89,5 +133,6 @@ await upload(app, [
   ['bootstrap-secrets.mjs', init + 'bootstrap-secrets.mjs"); }).catch(error => { console.error("Configuration failed", error); process.exitCode = 1; });\n'],
 ]);
 await upload(app + '/tmp', [['restart.txt', String(Date.now())]]);
-await ensurePassengerApp();
+const application = await ensurePassengerApp();
 console.log('Published release ' + release + ' and verified the Passenger app registration');
+await reportHostingState(application);
