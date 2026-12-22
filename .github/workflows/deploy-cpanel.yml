@@ -1,0 +1,44 @@
+name: Deploy to cPanel
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bingo-cpanel-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.CPANEL_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: cpanel-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test
+        working-directory: backend
+        run: npm ci && npm test
+      - name: Deploy over SSH
+        env:
+          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
+          SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
+          SSH_KEY: ${{ secrets.CPANEL_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.CPANEL_SSH_KNOWN_HOSTS }}
+          SSH_PORT: ${{ vars.CPANEL_SSH_PORT || '22' }}
+        run: |
+          set -eu
+          : "${SSH_HOST:?}" "${SSH_USER:?}" "${SSH_KEY:?}" "${SSH_KNOWN_HOSTS:?}"
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/bingo_deploy"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/bingo_deploy" "$HOME/.ssh/known_hosts"
+          export SSH_COMMAND="ssh -i $HOME/.ssh/bingo_deploy -p $SSH_PORT -o BatchMode=yes -o StrictHostKeyChecking=yes"
+          $SSH_COMMAND "$SSH_USER@$SSH_HOST" 'mkdir -p "$HOME/bingo-app"'
+          rsync -az -e "$SSH_COMMAND" --exclude node_modules --exclude '.env*' --exclude '.vercel' --exclude '.temp' backend/ "$SSH_USER@$SSH_HOST:~/bingo-app/"
+          $SSH_COMMAND "$SSH_USER@$SSH_HOST" 'cd "$HOME/bingo-app" && node -e "if (parseInt(process.versions.node) < 22) process.exit(1)" && npm ci --omit=dev && mkdir -p tmp && touch tmp/restart.txt'

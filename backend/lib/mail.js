@@ -1,16 +1,15 @@
-import { Resend } from 'resend';
+import { sendTransactional } from './transport.js';
 import React from 'react';
 import { render } from '@react-email/render';
 import { Message } from '../emails/message.js';
 import { admin } from './supabase.js';
 export async function sendMessage(kind, email, username, url, id) {
-  if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) throw new Error('Email delivery is not configured');
+  if (!process.env.EMAIL_FROM) throw new Error('Email delivery is not configured');
   const html = await render(React.createElement(Message, { kind, username, url, assetBase: process.env.APP_URL }));
-  const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
+  await sendTransactional({
     from: process.env.EMAIL_FROM, to: email,
     subject: kind === 'welcome' ? 'Welcome to Bingo Grid Duel' : 'Your Bingo Grid Duel password changed', html,
-  }, id ? { idempotencyKey: id } : undefined);
-  if (error) throw new Error('Email delivery failed');
+  }, id);
 }
 
 export async function deliverMail(target = null) {
