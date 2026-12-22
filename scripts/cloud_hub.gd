@@ -15,9 +15,16 @@ var verification_purpose := ""
 var _refresh_elapsed := 0.0
 var _leaderboard_loading := false
 var forgot_button: Button
+var mobile_inputs: JavaScriptObject
+var mobile_callbacks: Dictionary = {}
+var mobile_elapsed := 0.0
 
 func _ready() -> void:
 	theme = UITheme.get_theme()
+	if OS.has_feature("web"):
+		var bridge: JavaScriptObject = JavaScriptBridge.get_interface("window").bingoInputs
+		if bridge and bridge.enabled():
+			mobile_inputs = bridge
 	pending_code = CloudApi.query_value("room").to_upper()
 	CloudApi.entry_query_consumed = true
 	if not _valid_code(pending_code):
@@ -78,6 +85,9 @@ func _valid_code(code: String) -> bool:
 
 func _build(title: String) -> void:
 	page = title
+	if mobile_inputs:
+		mobile_inputs.clear()
+		mobile_callbacks.clear()
 	fields.clear()
 	for child in get_children():
 		if child.name != "Background":
@@ -143,6 +153,19 @@ func _field(key: String, hint: String, private_field: bool = false) -> void:
 		edit.caret_blink = false
 	panel.add_child(edit)
 	fields[key] = edit
+	if mobile_inputs:
+		edit.virtual_keyboard_enabled = false
+		var callback := JavaScriptBridge.create_callback(func(args: Array):
+			if is_instance_valid(edit) and not args.is_empty():
+				edit.text = str(args[0])
+		)
+		mobile_callbacks[key] = callback
+		var autocomplete := "off"
+		if key == "email": autocomplete = "email"
+		elif key == "username": autocomplete = "username"
+		elif key == "identifier": autocomplete = "username"
+		elif private_field: autocomplete = "current-password" if key == "current" or page == "Sign in" else "new-password"
+		mobile_inputs.create(key, hint, private_field, autocomplete, callback)
 
 func _value(key: String) -> String:
 	return str(fields[key].text) if fields.has(key) else ""
@@ -356,6 +379,9 @@ func _waiting() -> void:
 	NetworkManager._refresh()
 
 func _exit_tree() -> void:
+	if mobile_inputs:
+		mobile_inputs.clear()
+		mobile_callbacks.clear()
 	if NetworkManager.room_state_updated.is_connected(_enter_setup):
 		NetworkManager.room_state_updated.disconnect(_enter_setup)
 
@@ -520,6 +546,16 @@ func _title() -> void:
 
 
 func _process(delta: float) -> void:
+	if mobile_inputs:
+		mobile_elapsed += delta
+		if mobile_elapsed >= 0.05:
+			mobile_elapsed = 0.0
+			var viewport_size := get_viewport_rect().size
+			for key in fields:
+				var edit: LineEdit = fields[key]
+				var rect: Rect2 = edit.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, edit.size)
+				mobile_inputs.place(key, rect.position.x, rect.position.y, rect.size.x, rect.size.y,
+					viewport_size.x, viewport_size.y, edit.text, edit.is_visible_in_tree())
 	if page != "Global leaderboard":
 		_refresh_elapsed = 0
 		return
