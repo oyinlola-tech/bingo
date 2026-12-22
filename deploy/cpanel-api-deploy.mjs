@@ -113,9 +113,25 @@ async function reportHostingState(application) {
   try {
     const domains = records(await uapi('DomainInfo','domains_data',{ format: 'list' }));
     const bingo = domains.find(item => field(item,['domain','servername']) === 'bingo.oluwayemi.me');
+    const documentRoot = field(bingo,['documentroot','docroot','document_root']);
     console.log('cPanel web root:', bingo ? JSON.stringify({
-      found: true, document_root: field(bingo,['documentroot','docroot','document_root']),
+      found: true, document_root: documentRoot,
     }) : JSON.stringify({ found: false }));
+    if (documentRoot) {
+      const entries = records(await uapi('Fileman','list_files',{ dir: documentRoot, show_hidden: '1' }));
+      const htaccess = entries.some(item => field(item,['file','filename','name','basename']) === '.htaccess');
+      console.log('cPanel domain routing file:', JSON.stringify({ htaccess_present: htaccess }));
+      if (htaccess) {
+        const fileData = await uapi('Fileman','get_file_content',{ dir: documentRoot, file: '.htaccess' });
+        const contents = typeof fileData?.content === 'string' ? fileData.content : '';
+        console.log('Passenger routing directives:', JSON.stringify({
+          app_root: contents.includes('PassengerAppRoot'),
+          base_uri: contents.includes('PassengerBaseURI'),
+          startup_file: contents.includes('PassengerStartupFile'),
+          node_runtime: contents.includes('PassengerNodejs'),
+        }));
+      }
+    }
   } catch {
     console.log('cPanel web root: metadata lookup unavailable');
   }
