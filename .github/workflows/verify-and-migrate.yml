@@ -65,7 +65,12 @@ jobs:
       - name: Apply pending migrations
         working-directory: backend
         run: |
-          test -n "$SUPABASE_ACCESS_TOKEN" && test -n "$SUPABASE_DB_PASSWORD" && test -n "$SUPABASE_PROJECT_REF"
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Set $name in the GitHub production environment secrets."
+              exit 1
+            fi
+          done
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
           supabase db push --linked --dry-run
           supabase db push --linked --yes
