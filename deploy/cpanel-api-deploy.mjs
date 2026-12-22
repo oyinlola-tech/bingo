@@ -111,7 +111,7 @@ async function reportHostingState(application) {
     console.log('cPanel domain mapping: metadata lookup unavailable');
   }
   try {
-    const domains = records(await uapi('DomainInfo','domains_data'));
+    const domains = records(await uapi('DomainInfo','domains_data',{ format: 'list' }));
     const bingo = domains.find(item => field(item,['domain','servername']) === 'bingo.oluwayemi.me');
     console.log('cPanel web root:', bingo ? JSON.stringify({
       found: true, document_root: field(bingo,['documentroot','docroot','document_root']),
