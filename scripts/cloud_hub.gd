@@ -14,10 +14,12 @@ var verification_token := ""
 var verification_purpose := ""
 var _refresh_elapsed := 0.0
 var _leaderboard_loading := false
+var leaderboard_signature := ""
 var forgot_button: Button
 var mobile_inputs: JavaScriptObject
 var mobile_callbacks: Dictionary = {}
 var mobile_elapsed := 0.0
+var page_scroll: ScrollContainer
 
 func _ready() -> void:
 	theme = UITheme.get_theme()
@@ -101,13 +103,16 @@ func _build(title: String) -> void:
 		margin.add_theme_constant_override(side, 10 if portrait else 18)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 10
+	page_scroll = scroll
 	margin.add_child(scroll)
 	var center := CenterContainer.new()
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(center)
 	var card := PanelContainer.new()
-	card.custom_minimum_size.x = minf(560, maxf(260, size.x - (20 if portrait else 56)))
+	var max_width := 880.0 if title == "Global leaderboard" else 560.0
+	card.custom_minimum_size.x = minf(max_width, maxf(260, size.x - (20 if portrait else 56)))
 	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color("#20243a"), Color("#515a76"), 20, 2, 16 if portrait else 22, 18))
 	center.add_child(card)
 	panel = VBoxContainer.new()
@@ -492,32 +497,73 @@ func _save_avatar(i: int) -> void:
 		_profile()
 		_message("Avatar saved.")
 
-func _leaderboard(start: int) -> void:
+func _leaderboard(start: int, preserve_scroll: bool = false) -> void:
+	var result: Dictionary
+	if preserve_scroll:
+		result = await CloudApi.leaderboard(start)
+		if page != "Global leaderboard" or start != offset or result.has("error"):
+			return
+		if JSON.stringify(result) == leaderboard_signature:
+			return
+	var previous_scroll := page_scroll.scroll_vertical if preserve_scroll and is_instance_valid(page_scroll) else 0
 	offset = start
 	_build("Global leaderboard")
-	var result := await CloudApi.leaderboard(start)
+	_label("Ranked online matches · Wins determine rank")
+	_button("Back to menu", _home)
+	if not preserve_scroll:
+		result = await CloudApi.leaderboard(start)
 	if page != "Global leaderboard": return
+	leaderboard_signature = JSON.stringify(result)
 	if result.has("error"):
 		_message(result.error)
 	else:
+		if result.data.is_empty():
+			_label("No ranked players yet.")
 		for p in result.data:
-			var row := HBoxContainer.new()
-			panel.add_child(row)
-			var icon := TextureRect.new()
-			icon.texture = GameState.get_avatar_texture(int(p.avatar_idx))
-			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			icon.custom_minimum_size = Vector2(44,44)
-			row.add_child(icon)
-			var label := Label.new()
-			var rate := 0.0 if int(p.games) == 0 else 100.0 * int(p.wins) / int(p.games)
-			label.text = "#%d %s · %d wins / %d games · %.0f%% · Streak %d" % [int(p.rank),p.name,int(p.wins),int(p.games),rate,int(p.streak)]
-			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(label)
+			_leaderboard_row(p)
 		if start > 0: _button("Previous", _leaderboard.bind(maxi(0,start-25)))
 		if result.data.size() == 25: _button("Next", _leaderboard.bind(start+25))
-	_button("Back", _home)
+	if preserve_scroll and is_instance_valid(page_scroll):
+		page_scroll.set_deferred("scroll_vertical", previous_scroll)
+
+func _leaderboard_row(p: Dictionary) -> void:
+	var compact := size.x < 700
+	var rank := int(p.rank)
+	var card := PanelContainer.new()
+	var border := UITheme.COL_GOLD if rank <= 3 else Color("#515a76")
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color("#292e46"), border, 12, 1, 10, 9))
+	panel.add_child(card)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10 if compact else 18)
+	card.add_child(row)
+	var place := Label.new()
+	place.text = "#%d" % rank
+	place.custom_minimum_size.x = 42 if compact else 64
+	place.add_theme_color_override("font_color", border if rank <= 3 else UITheme.COL_TEXT_MUTED)
+	place.add_theme_font_size_override("font_size", 17 if compact else 22)
+	row.add_child(place)
+	var icon := TextureRect.new()
+	icon.texture = GameState.get_avatar_texture(int(p.avatar_idx))
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2.ONE * (40 if compact else 54)
+	row.add_child(icon)
+	var details := VBoxContainer.new()
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	details.add_theme_constant_override("separation", 3)
+	row.add_child(details)
+	var name_label := Label.new()
+	name_label.text = str(p.name)
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.add_theme_font_size_override("font_size", 19 if compact else 23)
+	details.add_child(name_label)
+	var stats := Label.new()
+	var rate := 0.0 if int(p.games) == 0 else 100.0 * int(p.wins) / int(p.games)
+	stats.text = "%d wins · %d games · %.0f%% · Streak %d" % [int(p.wins), int(p.games), rate, int(p.streak)]
+	stats.add_theme_font_size_override("font_size", 14 if compact else 17)
+	stats.add_theme_color_override("font_color", UITheme.COL_TEXT_MUTED)
+	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	details.add_child(stats)
 
 func _history(start: int) -> void:
 	_build("Game history")
@@ -554,8 +600,16 @@ func _process(delta: float) -> void:
 			for key in fields:
 				var edit: LineEdit = fields[key]
 				var rect: Rect2 = edit.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, edit.size)
+				var clip: Rect2 = rect
+				if is_instance_valid(page_scroll):
+					var bounds: Rect2 = page_scroll.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, page_scroll.size)
+					clip = rect.intersection(bounds)
 				mobile_inputs.place(key, rect.position.x, rect.position.y, rect.size.x, rect.size.y,
-					viewport_size.x, viewport_size.y, edit.text, edit.is_visible_in_tree())
+					viewport_size.x, viewport_size.y, edit.text, edit.is_visible_in_tree() and clip.has_area(),
+					(clip.position.x - rect.position.x) / maxf(rect.size.x, 1),
+					(clip.position.y - rect.position.y) / maxf(rect.size.y, 1),
+					(rect.end.x - clip.end.x) / maxf(rect.size.x, 1),
+					(rect.end.y - clip.end.y) / maxf(rect.size.y, 1))
 	if page != "Global leaderboard":
 		_refresh_elapsed = 0
 		return
@@ -563,5 +617,5 @@ func _process(delta: float) -> void:
 	if _refresh_elapsed >= 20 and not _leaderboard_loading:
 		_refresh_elapsed = 0
 		_leaderboard_loading = true
-		await _leaderboard(offset)
+		await _leaderboard(offset, true)
 		_leaderboard_loading = false

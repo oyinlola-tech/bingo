@@ -23,6 +23,8 @@ var _time: float = 0.0
 
 func _ready() -> void:
 	theme = UITheme.get_theme()
+	_scroll_center(hero_panel.get_parent() as CenterContainer, hero_panel, false)
+	_scroll_center(how_to_panel.get_parent() as CenterContainer, how_to_panel, true)
 	if PillowfortGamepad != null and PillowfortGamepad.has_method("clear_controls"):
 		PillowfortGamepad.clear_controls()
 
@@ -55,6 +57,25 @@ func _ready() -> void:
 	_on_viewport_resized()
 	if not CloudApi.entry_query_consumed and (not CloudApi.query_value("room").is_empty() or not CloudApi.query_value("flow").is_empty()):
 		get_tree().change_scene_to_file.call_deferred("res://scenes/cloud_hub.tscn")
+
+func _scroll_center(center: CenterContainer, content: Control, full_rect: bool) -> void:
+	var parent := center.get_parent()
+	var index := center.get_index()
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 10
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(scroll)
+	parent.move_child(scroll, index)
+	if full_rect:
+		scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var inner := CenterContainer.new()
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(inner)
+	content.reparent(inner, false)
+	parent.remove_child(center)
+	center.queue_free()
 
 func _setup_styles() -> void:
 	hero_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_PANEL, Color(0.55, 0.50, 0.80, 0.65), 24, 2, 28, 22))

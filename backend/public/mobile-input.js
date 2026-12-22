@@ -60,7 +60,7 @@ window.bingoInputs = (() => {
     document.body.append(input);
     inputs.set(key, input);
   }
-  function place(key, x, y, w, h, viewportW, viewportH, value, visible) {
+  function place(key, x, y, w, h, viewportW, viewportH, value, visible, left = 0, top = 0, right = 0, bottom = 0) {
     const input = inputs.get(key);
     const canvas = document.getElementById('canvas');
     if (!input || !canvas || !visible || !viewportW || !viewportH) {
@@ -73,6 +73,8 @@ window.bingoInputs = (() => {
     input.style.top = (r.top + y * r.height / viewportH) + 'px';
     input.style.width = (w * r.width / viewportW) + 'px';
     input.style.height = (h * r.height / viewportH) + 'px';
+    const percent = n => Math.max(0, Math.min(1, n)) * 100 + '%';
+    input.style.clipPath = 'inset(' + [top, right, bottom, left].map(percent).join(' ') + ')';
     input.style.display = 'block';
     if (document.activeElement !== input && input.value !== value) input.value = value;
   }
