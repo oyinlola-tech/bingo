@@ -30,21 +30,30 @@ export default async function handler(req,res) {
   } catch {
     return res.status(401).json({ error:{ http_code:401, message:'Invalid hook signature' } });
   }
+  let stage = 'payload';
   try {
     const deliveries = authDeliveries(payload);
     const resend = new Resend(process.env.RESEND_API_KEY);
     for (const [i,item] of deliveries.entries()) {
+      stage = 'render';
       const html = await render(React.createElement(AuthMessage,{
         action:item.action, code:item.code, username:item.username, origin:process.env.APP_URL.replace(/\/$/,'')
       }));
+      stage = 'provider';
       const { error } = await resend.emails.send({
         from:process.env.EMAIL_FROM, to:item.to, subject:'Bingo Grid Duel · '+authCopy(item.action)[0], html
       }, { idempotencyKey:'auth-'+req.headers['webhook-id']+'-'+i });
-      if (error) throw new Error('Delivery failed');
+      if (error) {
+        console.error('Auth email provider rejected request', JSON.stringify({
+          name: String(error.name || 'unknown').replace(/[^a-zA-Z0-9_]/g,'').slice(0,60),
+          status: error.statusCode || 0
+        }));
+        throw new Error('Delivery failed');
+      }
     }
     return res.status(200).json({});
   } catch {
-    console.error('Auth email delivery failed');
+    console.error('Auth email delivery failed at stage:',stage);
     return res.status(500).json({ error:{ http_code:500, message:'Email delivery failed' } });
   }
 }
