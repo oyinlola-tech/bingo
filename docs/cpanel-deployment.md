@@ -42,6 +42,21 @@ until the new host passes verification.
 
 ## GitHub deployment
 
+The repository also includes cPanel Git deployment tasks in `.cpanel.yml`.
+The GitHub repository is public and can be cloned without a GitHub token
+to `/home/telente/bingo-repo`. After shell access and Node 22 are enabled,
+configure `BINGO_ENV_FILE` in Application Manager and create a cPanel cron job
+running `/bin/bash /home/telente/bingo-repo/deploy/cpanel-update.sh`.
+The script pulls only fast-forward changes, builds a release and restarts
+Passenger. The first deployment requires the private environment file.
+Keep the application path set to `bingo-app`.
+
+The current cPanel account reports shell access is disabled for Git clone
+progress. Ask the hosting administrator to enable it if the clone remains
+stalled. Cloudflare currently reports 205 of 200 DNS records in use.
+Free a record slot by reviewing unused records or changing the plan before
+adding the dedicated `bingo` record. Do not change the shared wildcard.
+
 The `Deploy to cPanel` workflow runs tests and copies `backend/` over SSH,
 installs production dependencies and signals Passenger to restart. It is
 disabled until configured. In GitHub, create the `cpanel-production`
