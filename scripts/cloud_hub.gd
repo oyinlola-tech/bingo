@@ -171,7 +171,6 @@ func _auth(mode: String) -> void:
 	_button("Register" if mode == "register" else "Sign in", _submit_auth.bind(mode), true)
 	_button("Sign in" if mode == "register" else "Create account", _auth.bind("login" if mode == "register" else "register"))
 	if mode == "login":
-		_button("Enter verification code", _code_entry.bind("signup", ""))
 		_button("Forgot password", _forgot)
 	_button("Back to title", _title)
 
