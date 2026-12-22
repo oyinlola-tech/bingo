@@ -63,15 +63,18 @@ async function uapi(module, fn, parameters = {}) {
 }
 
 async function ensurePassengerApp() {
-  const applications = await uapi('PassengerApps', 'list_applications');
-  if (!Array.isArray(applications)) throw new Error('cPanel did not return its Passenger applications');
-  const existing = applications.find(item => item.name === 'bingo');
+  const data = await uapi('PassengerApps', 'list_applications');
+  const applications = Array.isArray(data) ? data :
+    data && typeof data === 'object' ? Object.values(data) : null;
+  if (!applications) throw new Error('cPanel did not return its Passenger applications');
+  const existing = applications.find(item => item && (item.name === 'bingo' || item.app_name === 'bingo'));
   if (!existing) {
     await uapi('PassengerApps', 'register_application', {
       name: 'bingo', path: app, domain: 'bingo.oluwayemi.me', base_uri: '/',
       deployment_mode: 'production', enabled: '1',
     });
-  } else if (existing.path !== app || existing.domain !== 'bingo.oluwayemi.me') {
+  } else if ((existing.path && existing.path !== app) ||
+      (existing.domain && existing.domain !== 'bingo.oluwayemi.me')) {
     throw new Error('A Passenger app named bingo exists with a different path or domain; refusing to change it');
   }
 }
