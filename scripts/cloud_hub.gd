@@ -14,6 +14,7 @@ var verification_token := ""
 var verification_purpose := ""
 var _refresh_elapsed := 0.0
 var _leaderboard_loading := false
+var forgot_button: Button
 
 func _ready() -> void:
 	theme = UITheme.get_theme()
@@ -171,7 +172,8 @@ func _auth(mode: String) -> void:
 	_button("Register" if mode == "register" else "Sign in", _submit_auth.bind(mode), true)
 	_button("Sign in" if mode == "register" else "Create account", _auth.bind("login" if mode == "register" else "register"))
 	if mode == "login":
-		_button("Forgot password", _forgot)
+		forgot_button = _button("Forgot password", _forgot)
+		forgot_button.hide()
 	_button("Back to title", _title)
 
 func _submit_auth(mode: String) -> void:
@@ -187,6 +189,8 @@ func _submit_auth(mode: String) -> void:
 	busy = false
 	if result.has("error"):
 		_message(result.error)
+		if mode == "login" and page == "Sign in" and str(result.error) == "Invalid credentials" and is_instance_valid(forgot_button):
+			forgot_button.show()
 	elif mode == "register":
 		_code_entry("signup", address)
 		_message("Enter the code sent to your email.")

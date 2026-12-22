@@ -19,13 +19,14 @@ const actions = ['create','join','snapshot','ready','start','call','leave','rema
 const bodySchema = z.object({
   action: z.enum(['register','login','logout','session','confirm','resend','forgot','reset','password','profile','avatar','leaderboard','history','room']),
   username: username.optional(), email: email.optional(), identifier: z.string().min(1).max(254).optional(),
-  password: password.optional(), confirm: password.optional(), current: password.optional(),
+  password: z.string().min(1).max(72).refine(s => Buffer.byteLength(s, 'utf8') <= 72).optional(),
+  confirm: password.optional(), current: password.optional(),
   captcha: z.string().min(1).max(2048).optional(),
   otp: z.string().regex(/^\d{6,10}$/).optional(),
   token_hash: z.string().min(1).max(512).optional(), purpose: z.enum(['signup','recovery']).optional(),
   avatar: z.number().int().min(0).max(5).optional(), offset: z.number().int().min(0).max(1000000).optional(),
   operation: z.enum(actions).optional(), room: room.optional(),
-});
+}).refine(b => !['register','reset','password'].includes(b.action) || password.safeParse(b.password).success);
 const safeErrors = new Set(['Room unavailable','Room expired','Invalid board','Invalid room state',
   'Host and both ready players required','Invalid or stale move','Cannot leave active game','Match not completed']);
 function sessionValue(s, recovery = false, sid = "", uid = "") {
