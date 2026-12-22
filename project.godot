@@ -6,6 +6,9 @@ config_version=5
 config/name="Bingo Grid Duel"
 run/main_scene="res://scenes/title_screen.tscn"
 config/features=PackedStringArray("4.5")
+boot_splash/bg_color=Color(0.08, 0.09, 0.17, 1)
+boot_splash/image="res://assets/sprites/stamp_star.png"
+boot_splash/fullsize=false
 
 [autoload]
 

@@ -229,6 +229,7 @@ func _code_entry(purpose: String, address: String) -> void:
 		var result := await CloudApi.request_api("resend" if purpose == "signup" else "forgot", {"email": email_address})
 		busy = false
 		_message(str(result.get("error", result.get("message", "Check your email."))))
+	, false)
 	_button("Back to sign in", _auth.bind("login"))
 
 func _forgot() -> void:

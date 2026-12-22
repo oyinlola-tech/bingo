@@ -91,7 +91,6 @@ var _input_locked: bool = true
 var _star_tex: Texture2D
 var _trophy_time: float = 0.0
 var _rematch_requested: bool = false
-var _match_recorded: bool = false
 
 var _turn_timer_running: bool = false
 var _turn_time_remaining: float = 0.0
@@ -115,7 +114,6 @@ func _ready() -> void:
 
 	_star_tex = load("res://assets/sprites/stamp_star.png")
 	_rematch_requested = false
-	_match_recorded = false
 
 	_setup_styles()
 	_build_bingo_badges()
@@ -912,16 +910,6 @@ func _show_victory_overlay(winner: int, reason: String) -> void:
 	_input_locked = true
 	AudioManager.play_victory()
 
-	if not GameState.is_online and not _match_recorded and LeaderboardManager != null and winner >= 0:
-		_match_recorded = true
-		LeaderboardManager.record_local_match(
-			String(GameState.players[0]["name"]),
-			int(GameState.players[0]["avatar_idx"]),
-			String(GameState.players[1]["name"]),
-			int(GameState.players[1]["avatar_idx"]),
-			winner
-		)
-
 	var p: Dictionary = GameState.players[winner]
 	winner_avatar.texture = GameState.get_avatar_texture(int(p["avatar_idx"]))
 	winner_title.text = "%s WINS!" % String(p["name"]).to_upper()
@@ -1010,11 +998,8 @@ func _on_victory_leaderboard_pressed() -> void:
 	if GameState.is_online:
 		NetworkManager.leave_room()
 		GameState.leave_online_mode()
-		CloudApi.destination = "leaderboard"
-		get_tree().change_scene_to_file("res://scenes/cloud_hub.tscn")
-		return
-	LeaderboardManager.return_scene_path = "res://scenes/title_screen.tscn"
-	get_tree().change_scene_to_file("res://scenes/leaderboard_screen.tscn")
+	CloudApi.destination = "leaderboard"
+	get_tree().change_scene_to_file("res://scenes/cloud_hub.tscn")
 
 func _on_new_match_pressed() -> void:
 	AudioManager.play_tap()
