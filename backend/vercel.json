@@ -6,6 +6,9 @@
     },
     "api/mail-worker.js": {
       "maxDuration": 60
+    },
+    "api/send-auth-email.js": {
+      "maxDuration": 30
     }
   },
   "headers": [
