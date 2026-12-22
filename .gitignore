@@ -7,3 +7,6 @@
 # Supabase CLI local connection metadata
 backend/supabase/.temp/
 backend/supabase/.branches/
+
+# Generated cPanel release bundle
+deploy/.cpanel-build/

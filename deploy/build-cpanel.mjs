@@ -1,0 +1,20 @@
+import { build } from '../backend/node_modules/esbuild/lib/main.js';
+import { cp, mkdir, rm } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const output = new URL('./.cpanel-build/', import.meta.url);
+await rm(output, { recursive: true, force: true });
+await mkdir(output, { recursive: true });
+await build({
+  absWorkingDir: root,
+  entryPoints: { server: 'backend/server.js', 'mail-cron': 'backend/scripts/mail-cron.js' },
+  outdir: fileURLToPath(output),
+  outExtension: { '.js': '.mjs' },
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node22',
+  banner: { js: 'import { createRequire as __bingoCreateRequire } from "node:module"; const require = __bingoCreateRequire(import.meta.url);' },
+});
+await cp(new URL('../backend/public/', import.meta.url), new URL('public/', output), { recursive: true });
