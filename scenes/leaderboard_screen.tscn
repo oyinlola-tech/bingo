@@ -1,0 +1,159 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/leaderboard_screen.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/game_bg.png" id="2_bg"]
+
+[node name="LeaderboardScreen" type="Control" groups=["pf_scene"]]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BgTexture" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="HUDLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="SafeMargin" type="MarginContainer" parent="HUDLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="RootVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="TopBar" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="BackBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/TopBar" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+text = "< Back"
+
+[node name="TitleLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "LEADERBOARD"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RefreshBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/TopBar" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Refresh"
+
+[node name="MuteBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/TopBar" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Sound: ON"
+
+[node name="CenterWrap" type="CenterContainer" parent="HUDLayer/SafeMargin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BoardPanel" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap" groups=["pf_entity"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(720, 520)
+layout_mode = 2
+
+[node name="BoardVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/BoardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TabRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/BoardPanel/BoardVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="OnlineTabBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/BoardPanel/BoardVBox/TabRow" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Online Global"
+
+[node name="LocalTabBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/BoardPanel/BoardVBox/TabRow" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Local Stats"
+
+[node name="SourceLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/BoardPanel/BoardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Showing local match records"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HeaderRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/BoardPanel/BoardVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ColRank" type="Label" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/BoardPanel/BoardVBox/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(54, 0)
+layout_mode = 2
+text = "RANK"
+horizontal_alignment = 1
+
+[node name="ColPlayer" type="Label" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/BoardPanel/BoardVBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "PLAYER"
+
+[node name="ColWins" type="Label" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/BoardPanel/BoardVBox/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+text = "WINS"
+horizontal_alignment = 1
+
+[node name="ColGames" type="Label" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/BoardPanel/BoardVBox/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+text = "GAMES"
+horizontal_alignment = 1
+
+[node name="ColStreak" type="Label" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/BoardPanel/BoardVBox/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 0)
+layout_mode = 2
+text = "STREAK"
+horizontal_alignment = 1
+
+[node name="ListScroll" type="ScrollContainer" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/BoardPanel/BoardVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="EntriesVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/BoardPanel/BoardVBox/ListScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8

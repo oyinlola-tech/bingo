@@ -1,0 +1,12 @@
+{
+  "name": "bingo-grid-duel-server",
+  "version": "1.0.0",
+  "description": "Self-hosted authoritative WebSocket multiplayer & leaderboard server for Bingo Grid Duel",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

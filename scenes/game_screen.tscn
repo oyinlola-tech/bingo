@@ -1,0 +1,755 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/game_screen.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/game_bg.png" id="2_bg"]
+
+[node name="GameScreen" type="Control" groups=["pf_scene"]]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BgTexture" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="HUDLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="SafeMargin" type="MarginContainer" parent="HUDLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="RootVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="TopPlayersBar" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="P1Card" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="P1HBox" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P1Card"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="P1Avatar" type="TextureRect" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P1Card/P1HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="P1Info" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P1Card/P1HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="P1HeaderRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P1Card/P1HBox/P1Info"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="P1NameLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P1Card/P1HBox/P1Info/P1HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Player 1"
+
+[node name="P1TurnPill" type="Label" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P1Card/P1HBox/P1Info/P1HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "YOUR TURN"
+
+[node name="P1BingoRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P1Card/P1HBox/P1Info"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="P2Card" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="P2HBox" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P2Card"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="P2Avatar" type="TextureRect" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P2Card/P2HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="P2Info" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P2Card/P2HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="P2HeaderRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P2Card/P2HBox/P2Info"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="P2NameLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P2Card/P2HBox/P2Info/P2HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Player 2"
+
+[node name="P2TurnPill" type="Label" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P2Card/P2HBox/P2Info/P2HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "WAITING"
+
+[node name="P2BingoRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/P2Card/P2HBox/P2Info"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="UtilCol" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="MuteBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/UtilCol" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Sound: ON"
+
+[node name="LeaveBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/TopPlayersBar/UtilCol" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Leave"
+
+[node name="PlayScroll" type="ScrollContainer" parent="HUDLayer/SafeMargin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="PlayCenter" type="CenterContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="PlaySplit" type="BoxContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="BoardPanel" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="BoardVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/BoardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BoardHeaderRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/BoardPanel/BoardVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BoardHeaderLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/BoardPanel/BoardVBox/BoardHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Player 1's Board"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TurnTimerPanel" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/BoardPanel/BoardVBox/BoardHeaderRow" groups=["pf_entity"]]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(124, 0)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="TurnTimerVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/BoardPanel/BoardVBox/BoardHeaderRow/TurnTimerPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="TurnTimerLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/BoardPanel/BoardVBox/BoardHeaderRow/TurnTimerPanel/TurnTimerVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "TIME 15s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TurnTimerBar" type="ProgressBar" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/BoardPanel/BoardVBox/BoardHeaderRow/TurnTimerPanel/TurnTimerVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 6)
+layout_mode = 2
+mouse_filter = 2
+max_value = 1.0
+value = 1.0
+show_percentage = false
+
+[node name="BoardSubLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/BoardPanel/BoardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Click any cream number to call it on both boards!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BoardGrid" type="GridContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/BoardPanel/BoardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 5
+
+[node name="HistoryPanel" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit" groups=["pf_entity"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+
+[node name="HistoryVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/HistoryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LastCalledPanel" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/HistoryPanel/HistoryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LastCalledVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/HistoryPanel/HistoryVBox/LastCalledPanel"]
+layout_mode = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="LastCalledNum" type="Label" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/HistoryPanel/HistoryVBox/LastCalledPanel/LastCalledVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "—"
+horizontal_alignment = 1
+
+[node name="LastCalledMeta" type="Label" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/HistoryPanel/HistoryVBox/LastCalledPanel/LastCalledVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "No numbers called yet"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HistoryCountLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/HistoryPanel/HistoryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Called History (0 / 25)"
+horizontal_alignment = 1
+
+[node name="HistoryScroll" type="ScrollContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/HistoryPanel/HistoryVBox"]
+custom_minimum_size = Vector2(0, 220)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="HistoryFlow" type="HFlowContainer" parent="HUDLayer/SafeMargin/RootVBox/PlayScroll/PlayCenter/PlaySplit/HistoryPanel/HistoryVBox/HistoryScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="OverlayLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="CountdownOverlay" type="ColorRect" parent="OverlayLayer"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.05, 0.13, 1.0)
+
+[node name="CountdownCenter" type="CenterContainer" parent="OverlayLayer/CountdownOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CountdownVBox" type="VBoxContainer" parent="OverlayLayer/CountdownOverlay/CountdownCenter"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="CountdownLabel" type="Label" parent="OverlayLayer/CountdownOverlay/CountdownCenter/CountdownVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "3"
+horizontal_alignment = 1
+
+[node name="CountdownSub" type="Label" parent="OverlayLayer/CountdownOverlay/CountdownCenter/CountdownVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Player 1 calls first!"
+horizontal_alignment = 1
+
+[node name="PassOverlay" type="ColorRect" parent="OverlayLayer"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.05, 0.13, 1.0)
+
+[node name="PassCenter" type="CenterContainer" parent="OverlayLayer/PassOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PassPanel" type="PanelContainer" parent="OverlayLayer/PassOverlay/PassCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+
+[node name="PassVBox" type="VBoxContainer" parent="OverlayLayer/PassOverlay/PassCenter/PassPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="PassLastCallBadge" type="Label" parent="OverlayLayer/PassOverlay/PassCenter/PassPanel/PassVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Player 1 called #12!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PassAvatar" type="TextureRect" parent="OverlayLayer/PassOverlay/PassCenter/PassPanel/PassVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 110)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PassTitle" type="Label" parent="OverlayLayer/PassOverlay/PassCenter/PassPanel/PassVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "PASS TO PLAYER 2"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PassSubtitle" type="Label" parent="OverlayLayer/PassOverlay/PassCenter/PassPanel/PassVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Hand the device over without peeking!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PassReadyBtn" type="Button" parent="OverlayLayer/PassOverlay/PassCenter/PassPanel/PassVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 58)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "SHOW MY BOARD"
+
+[node name="TimeoutToast" type="Control" parent="OverlayLayer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TimeoutToastMargin" type="MarginContainer" parent="OverlayLayer/TimeoutToast"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 120.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 88
+theme_override_constants/margin_right = 24
+
+[node name="TimeoutToastCenter" type="CenterContainer" parent="OverlayLayer/TimeoutToast/TimeoutToastMargin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TimeoutToastPanel" type="PanelContainer" parent="OverlayLayer/TimeoutToast/TimeoutToastMargin/TimeoutToastCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TimeoutToastLabel" type="Label" parent="OverlayLayer/TimeoutToast/TimeoutToastMargin/TimeoutToastCenter/TimeoutToastPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "TIME'S UP! Auto-picked #12"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StampOverlay" type="Control" parent="OverlayLayer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="StampParticles" type="CPUParticles2D" parent="OverlayLayer/StampOverlay"]
+unique_name_in_owner = true
+emitting = false
+amount = 24
+lifetime = 0.9
+one_shot = true
+explosiveness = 0.85
+spread = 180.0
+gravity = Vector2(0, 260)
+initial_velocity_min = 180.0
+initial_velocity_max = 380.0
+scale_amount_min = 0.08
+scale_amount_max = 0.18
+
+[node name="StampCenter" type="CenterContainer" parent="OverlayLayer/StampOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="StampPanel" type="PanelContainer" parent="OverlayLayer/StampOverlay/StampCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="StampVBox" type="VBoxContainer" parent="OverlayLayer/StampOverlay/StampCenter/StampPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="StampLetterLabel" type="Label" parent="OverlayLayer/StampOverlay/StampCenter/StampPanel/StampVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "B"
+horizontal_alignment = 1
+
+[node name="StampSubLabel" type="Label" parent="OverlayLayer/StampOverlay/StampCenter/StampPanel/StampVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "LINE COMPLETE! +1 LETTER"
+horizontal_alignment = 1
+
+[node name="VictoryOverlay" type="ColorRect" parent="OverlayLayer"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.04, 0.11, 0.92)
+
+[node name="VictoryParticles" type="CPUParticles2D" parent="OverlayLayer/VictoryOverlay"]
+unique_name_in_owner = true
+emitting = false
+amount = 36
+lifetime = 2.6
+emission_shape = 3
+emission_rect_extents = Vector2(460, 10)
+direction = Vector2(0, 1)
+spread = 35.0
+gravity = Vector2(0, 160)
+initial_velocity_min = 80.0
+initial_velocity_max = 180.0
+scale_amount_min = 0.06
+scale_amount_max = 0.15
+
+[node name="VictoryScroll" type="ScrollContainer" parent="OverlayLayer/VictoryOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="VictoryCenter" type="CenterContainer" parent="OverlayLayer/VictoryOverlay/VictoryScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="VictoryPanel" type="PanelContainer" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+
+[node name="VictoryVBox" type="VBoxContainer" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="TrophyRow" type="HBoxContainer" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="TrophyRect" type="TextureRect" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox/TrophyRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 130)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WinnerAvatar" type="TextureRect" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox/TrophyRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WinnerTitle" type="Label" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "PLAYER 1 WINS!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="WinnerReason" type="Label" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Completed 5 lines and spelled B-I-N-G-O!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RevealBoardsRow" type="HBoxContainer" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="RevealP1Col" type="VBoxContainer" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox/RevealBoardsRow"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="RevealP1Label" type="Label" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox/RevealBoardsRow/RevealP1Col"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Player 1 (BINGO)"
+horizontal_alignment = 1
+
+[node name="RevealP1Grid" type="GridContainer" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox/RevealBoardsRow/RevealP1Col"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+columns = 5
+
+[node name="RevealP2Col" type="VBoxContainer" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox/RevealBoardsRow"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="RevealP2Label" type="Label" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox/RevealBoardsRow/RevealP2Col"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Player 2 (BIN··)"
+horizontal_alignment = 1
+
+[node name="RevealP2Grid" type="GridContainer" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox/RevealBoardsRow/RevealP2Col"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+columns = 5
+
+[node name="RematchStatusLabel" type="Label" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Waiting for opponent..."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="VictoryButtons" type="HBoxContainer" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="RematchBtn" type="Button" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox/VictoryButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 52)
+layout_mode = 2
+text = "REMATCH"
+
+[node name="VictoryLeaderboardBtn" type="Button" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox/VictoryButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 52)
+layout_mode = 2
+text = "LEADERBOARD"
+
+[node name="NewMatchBtn" type="Button" parent="OverlayLayer/VictoryOverlay/VictoryScroll/VictoryCenter/VictoryPanel/VictoryVBox/VictoryButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 52)
+layout_mode = 2
+text = "NEW MATCH"
+
+[node name="LeaveOverlay" type="ColorRect" parent="OverlayLayer"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.04, 0.11, 0.85)
+
+[node name="LeaveCenter" type="CenterContainer" parent="OverlayLayer/LeaveOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="LeavePanel" type="PanelContainer" parent="OverlayLayer/LeaveOverlay/LeaveCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+
+[node name="LeaveVBox" type="VBoxContainer" parent="OverlayLayer/LeaveOverlay/LeaveCenter/LeavePanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="LeaveTitle" type="Label" parent="OverlayLayer/LeaveOverlay/LeaveCenter/LeavePanel/LeaveVBox"]
+layout_mode = 2
+text = "Leave this match?"
+horizontal_alignment = 1
+
+[node name="LeaveSub" type="Label" parent="OverlayLayer/LeaveOverlay/LeaveCenter/LeavePanel/LeaveVBox"]
+layout_mode = 2
+text = "Current board progress will be lost."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="LeaveBtns" type="HBoxContainer" parent="OverlayLayer/LeaveOverlay/LeaveCenter/LeavePanel/LeaveVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="LeaveCancelBtn" type="Button" parent="OverlayLayer/LeaveOverlay/LeaveCenter/LeavePanel/LeaveVBox/LeaveBtns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 48)
+layout_mode = 2
+text = "CANCEL"
+
+[node name="LeaveConfirmBtn" type="Button" parent="OverlayLayer/LeaveOverlay/LeaveCenter/LeavePanel/LeaveVBox/LeaveBtns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+text = "LEAVE MATCH"
+
+[node name="DisconnectOverlay" type="ColorRect" parent="OverlayLayer"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.04, 0.11, 0.88)
+
+[node name="DisconnectCenter" type="CenterContainer" parent="OverlayLayer/DisconnectOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DisconnectPanel" type="PanelContainer" parent="OverlayLayer/DisconnectOverlay/DisconnectCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+
+[node name="DisconnectVBox" type="VBoxContainer" parent="OverlayLayer/DisconnectOverlay/DisconnectCenter/DisconnectPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="DisconnectTitle" type="Label" parent="OverlayLayer/DisconnectOverlay/DisconnectCenter/DisconnectPanel/DisconnectVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "OPPONENT DISCONNECTED"
+horizontal_alignment = 1
+
+[node name="DisconnectSub" type="Label" parent="OverlayLayer/DisconnectOverlay/DisconnectCenter/DisconnectPanel/DisconnectVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Your opponent left the match."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DisconnectOkBtn" type="Button" parent="OverlayLayer/DisconnectOverlay/DisconnectCenter/DisconnectPanel/DisconnectVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 52)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "BACK TO LOBBY"

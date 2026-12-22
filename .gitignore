@@ -1,0 +1,5 @@
+.godot/
+**/node_modules/
+**/.env*
+!**/.env.example
+*.tmp

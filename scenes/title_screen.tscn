@@ -1,0 +1,208 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/title_screen.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/game_bg.png" id="2_bg"]
+
+[node name="TitleScreen" type="Control" groups=["pf_scene"]]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BgTexture" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="HUDLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="SafeMargin" type="MarginContainer" parent="HUDLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="RootVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="TopBar" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+
+[node name="MuteBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/TopBar" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Sound: ON"
+
+[node name="CenterWrap" type="CenterContainer" parent="HUDLayer/SafeMargin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="HeroPanel" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap" groups=["pf_entity"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(540, 0)
+layout_mode = 2
+
+[node name="HeroVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="BingoRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel/HeroVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel/HeroVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "BINGO GRID DUEL"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SubtitleLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel/HeroVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "5×5 Number Strategy • Online & Pass-and-Play"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="AvatarShowcase" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel/HeroVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="P1Preview" type="TextureRect" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel/HeroVBox/AvatarShowcase"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="VsStar" type="TextureRect" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel/HeroVBox/AvatarShowcase"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="P2Preview" type="TextureRect" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel/HeroVBox/AvatarShowcase"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ButtonsVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel/HeroVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="OnlineDuelBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel/HeroVBox/ButtonsVBox" groups=["pf_entity"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "ONLINE DUEL"
+
+[node name="PlayBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel/HeroVBox/ButtonsVBox" groups=["pf_entity"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "PASS & PLAY"
+
+[node name="SecondaryRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel/HeroVBox/ButtonsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="LeaderboardBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel/HeroVBox/ButtonsVBox/SecondaryRow" groups=["pf_entity"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+text = "LEADERBOARD"
+
+[node name="HowToBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/CenterWrap/HeroPanel/HeroVBox/ButtonsVBox/SecondaryRow" groups=["pf_entity"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+text = "HOW TO PLAY"
+
+[node name="ModalLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="HowToOverlay" type="ColorRect" parent="ModalLayer"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.04, 0.10, 0.82)
+
+[node name="ModalCenter" type="CenterContainer" parent="ModalLayer/HowToOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="HowToPanel" type="PanelContainer" parent="ModalLayer/HowToOverlay/ModalCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(540, 0)
+layout_mode = 2
+
+[node name="HowToVBox" type="VBoxContainer" parent="ModalLayer/HowToOverlay/ModalCenter/HowToPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="HowToTitle" type="Label" parent="ModalLayer/HowToOverlay/ModalCenter/HowToPanel/HowToVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "HOW TO PLAY"
+horizontal_alignment = 1
+
+[node name="HowToBody" type="RichTextLabel" parent="ModalLayer/HowToOverlay/ModalCenter/HowToPanel/HowToVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 290)
+layout_mode = 2
+bbcode_enabled = true
+fit_content = true
+
+[node name="CloseHowToBtn" type="Button" parent="ModalLayer/HowToOverlay/ModalCenter/HowToPanel/HowToVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 50)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "GOT IT!"

@@ -1,0 +1,347 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/setup_screen.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/game_bg.png" id="2_bg"]
+
+[node name="SetupScreen" type="Control" groups=["pf_scene"]]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BgTexture" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="HUDLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="SafeMargin" type="MarginContainer" parent="HUDLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="RootVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="TopBar" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="BackBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/TopBar" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+text = "< Title"
+
+[node name="StepBadge" type="Label" parent="HUDLayer/SafeMargin/RootVBox/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SETUP • PLAYER 1 OF 2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MuteBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/TopBar" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Sound: ON"
+
+[node name="MainScroll" type="ScrollContainer" parent="HUDLayer/SafeMargin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="MainCenter" type="CenterContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="MainSplit" type="BoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="ProfilePanel" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit" groups=["pf_entity"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+
+[node name="ProfileVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PlayerHeading" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Player 1 Setup"
+horizontal_alignment = 1
+
+[node name="LocalProfileBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="NameLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/LocalProfileBox"]
+layout_mode = 2
+text = "Display Name"
+
+[node name="NameInput" type="LineEdit" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/LocalProfileBox"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Enter your name..."
+max_length = 16
+
+[node name="AvatarLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/LocalProfileBox"]
+layout_mode = 2
+text = "Choose Avatar"
+
+[node name="AvatarGrid" type="GridContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/LocalProfileBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 3
+
+[node name="TurnTimerLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/LocalProfileBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Turn Timer: Off"
+
+[node name="TurnTimerRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/LocalProfileBox" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="OnlineStatusBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="OnlineRoomInfo" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/OnlineStatusBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Room: AB12 • Turn Timer: Off"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="OpponentCard" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/OnlineStatusBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="OpponentHBox" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/OnlineStatusBox/OpponentCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="OpponentAvatar" type="TextureRect" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/OnlineStatusBox/OpponentCard/OpponentHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="OpponentInfoVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/OnlineStatusBox/OpponentCard/OpponentHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="OpponentNameLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/OnlineStatusBox/OpponentCard/OpponentHBox/OpponentInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Opponent"
+
+[node name="OpponentReadyLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/OnlineStatusBox/OpponentCard/OpponentHBox/OpponentInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Arranging board..."
+
+[node name="BoardToolsLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox"]
+layout_mode = 2
+text = "Arrange Your 5×5 Grid (1–25)"
+
+[node name="ToolsRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ShuffleBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/ToolsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Shuffle"
+
+[node name="PlaceModeBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox/ToolsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Place 1-25"
+
+[node name="UndoBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Undo Last Placement"
+
+[node name="ReadyBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/ProfilePanel/ProfileVBox" groups=["pf_entity"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+text = "READY - NEXT PLAYER"
+
+[node name="BoardPanel" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="BoardVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/BoardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="ModeHint" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/BoardPanel/BoardVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+text = "Click two tiles to swap numbers, Shuffle randomly, or Place 1-25."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BoardGrid" type="GridContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/MainSplit/BoardPanel/BoardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 5
+
+[node name="ModalLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="PassOverlay" type="ColorRect" parent="ModalLayer"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.05, 0.13, 1.0)
+
+[node name="PassCenter" type="CenterContainer" parent="ModalLayer/PassOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PassPanel" type="PanelContainer" parent="ModalLayer/PassOverlay/PassCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+
+[node name="PassVBox" type="VBoxContainer" parent="ModalLayer/PassOverlay/PassCenter/PassPanel"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="PassAvatar" type="TextureRect" parent="ModalLayer/PassOverlay/PassCenter/PassPanel/PassVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 110)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PassTitle" type="Label" parent="ModalLayer/PassOverlay/PassCenter/PassPanel/PassVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "PASS TO PLAYER 2"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PassSubtitle" type="Label" parent="ModalLayer/PassOverlay/PassCenter/PassPanel/PassVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Player 1's board is locked and hidden!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PassContinueBtn" type="Button" parent="ModalLayer/PassOverlay/PassCenter/PassPanel/PassVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "I'M PLAYER 2 — READY!"
+
+[node name="DisconnectOverlay" type="ColorRect" parent="ModalLayer"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.04, 0.11, 0.88)
+
+[node name="DisconnectCenter" type="CenterContainer" parent="ModalLayer/DisconnectOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DisconnectPanel" type="PanelContainer" parent="ModalLayer/DisconnectOverlay/DisconnectCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+
+[node name="DisconnectVBox" type="VBoxContainer" parent="ModalLayer/DisconnectOverlay/DisconnectCenter/DisconnectPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="DisconnectTitle" type="Label" parent="ModalLayer/DisconnectOverlay/DisconnectCenter/DisconnectPanel/DisconnectVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "OPPONENT LEFT"
+horizontal_alignment = 1
+
+[node name="DisconnectSub" type="Label" parent="ModalLayer/DisconnectOverlay/DisconnectCenter/DisconnectPanel/DisconnectVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Your opponent disconnected from the room."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DisconnectOkBtn" type="Button" parent="ModalLayer/DisconnectOverlay/DisconnectCenter/DisconnectPanel/DisconnectVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 52)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "BACK TO LOBBY"

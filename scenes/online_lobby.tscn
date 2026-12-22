@@ -1,0 +1,306 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/online_lobby.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/game_bg.png" id="2_bg"]
+
+[node name="OnlineLobby" type="Control" groups=["pf_scene"]]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BgTexture" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="HUDLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="SafeMargin" type="MarginContainer" parent="HUDLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="RootVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="TopBar" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="BackBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/TopBar" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+text = "< Title"
+
+[node name="TitleBadge" type="Label" parent="HUDLayer/SafeMargin/RootVBox/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "ONLINE DUEL LOBBY"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MuteBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/TopBar" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Sound: ON"
+
+[node name="StatusBar" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="StatusHBox" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/StatusBar"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StatusLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/StatusBar/StatusHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ready to connect • ws://localhost:8080"
+autowrap_mode = 3
+
+[node name="ServerToggleBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/StatusBar/StatusHBox" groups=["pf_entity"]]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Server Settings"
+
+[node name="ServerSettingsPanel" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="ServerVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/ServerSettingsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ServerHelpLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/ServerSettingsPanel/ServerVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "WebSocket Server URL (ws:// or wss://)"
+autowrap_mode = 3
+
+[node name="ServerRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/ServerSettingsPanel/ServerVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ServerUrlInput" type="LineEdit" parent="HUDLayer/SafeMargin/RootVBox/ServerSettingsPanel/ServerVBox/ServerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "ws://localhost:8080"
+
+[node name="ResetUrlBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/ServerSettingsPanel/ServerVBox/ServerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Default"
+
+[node name="TestConnectBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/ServerSettingsPanel/ServerVBox/ServerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Connect"
+
+[node name="MainScroll" type="ScrollContainer" parent="HUDLayer/SafeMargin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="MainCenter" type="CenterContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="LobbySplit" type="BoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="ProfilePanel" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit" groups=["pf_entity"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+
+[node name="ProfileVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/ProfilePanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ProfileHeading" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/ProfilePanel/ProfileVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "YOUR PROFILE"
+horizontal_alignment = 1
+
+[node name="NameLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/ProfilePanel/ProfileVBox"]
+layout_mode = 2
+text = "Display Name"
+
+[node name="NameInput" type="LineEdit" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/ProfilePanel/ProfileVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Enter your name..."
+max_length = 16
+
+[node name="AvatarLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/ProfilePanel/ProfileVBox"]
+layout_mode = 2
+text = "Choose Avatar"
+
+[node name="AvatarGrid" type="GridContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/ProfilePanel/ProfileVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 3
+
+[node name="RoomPanel" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit" groups=["pf_entity"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+
+[node name="RoomVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/RoomPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="CreateHeading" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/RoomPanel/RoomVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "CREATE A ROOM"
+horizontal_alignment = 1
+
+[node name="TimerLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/RoomPanel/RoomVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Turn Timer: Off"
+
+[node name="TimerRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/RoomPanel/RoomVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CreateRoomBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/RoomPanel/RoomVBox" groups=["pf_entity"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+text = "CREATE ROOM"
+
+[node name="Divider" type="HSeparator" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/RoomPanel/RoomVBox"]
+layout_mode = 2
+
+[node name="JoinHeading" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/RoomPanel/RoomVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "JOIN A ROOM"
+horizontal_alignment = 1
+
+[node name="JoinRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/RoomPanel/RoomVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RoomCodeInput" type="LineEdit" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/RoomPanel/RoomVBox/JoinRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "CODE (e.g. AB12)"
+max_length = 6
+
+[node name="JoinRoomBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/RoomPanel/RoomVBox/JoinRow" groups=["pf_entity"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 52)
+layout_mode = 2
+text = "JOIN"
+
+[node name="ErrorLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/LobbySplit/RoomPanel/RoomVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="WaitingPanel" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter" groups=["pf_entity"]]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+
+[node name="WaitingVBox" type="VBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/WaitingPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="WaitingTitle" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/WaitingPanel/WaitingVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ROOM CREATED!"
+horizontal_alignment = 1
+
+[node name="WaitingSub" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/WaitingPanel/WaitingVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Share this code with your opponent on another phone or device:"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="CodeBox" type="PanelContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/WaitingPanel/WaitingVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="CodeRow" type="HBoxContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/WaitingPanel/WaitingVBox/CodeBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="BigCodeLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/WaitingPanel/WaitingVBox/CodeBox/CodeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "AB12"
+horizontal_alignment = 1
+
+[node name="CopyCodeBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/WaitingPanel/WaitingVBox/CodeBox/CodeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Copy"
+
+[node name="WaitingTimerLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/WaitingPanel/WaitingVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Turn Timer: Off"
+horizontal_alignment = 1
+
+[node name="WaitingSpinnerLabel" type="Label" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/WaitingPanel/WaitingVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Waiting for Player 2 to join..."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="CancelRoomBtn" type="Button" parent="HUDLayer/SafeMargin/RootVBox/MainScroll/MainCenter/WaitingPanel/WaitingVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 50)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "LEAVE ROOM"

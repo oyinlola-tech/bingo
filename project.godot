@@ -1,0 +1,49 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Bingo Grid Duel"
+run/main_scene="res://scenes/title_screen.tscn"
+config/features=PackedStringArray("4.5")
+
+[autoload]
+
+PillowfortGamepad="*res://pillowfort/gamepad.gd"
+PillowfortStorage="*res://pillowfort/storage.gd"
+AudioManager="*res://scripts/audio_manager.gd"
+GameState="*res://scripts/game_state.gd"
+LeaderboardManager="*res://scripts/leaderboard_manager.gd"
+CloudApi="*res://scripts/cloud_api.gd"
+NetworkManager="*res://scripts/network_manager.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom_font="res://assets/fonts/default_font.tres"
+
+[importer_defaults]
+
+texture={
+"compress/lossy_quality": 0.9,
+"compress/mode": 1,
+"mipmaps/generate": true
+}
+
+[pillowfort]
+
+mobile_ready=true
+orientation="any"
+godot_version="4.5.2-stable"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.web="gl_compatibility"
+textures/canvas_textures/default_texture_filter=2
