@@ -123,21 +123,50 @@ export default async function handler(req, res) {
     if (b.action === 'resend') {
       if (!b.email) return reply(res,400,{ error: 'Enter your email' });
       if (await acceptableEmail(b.email)) {
-        await client().auth.resend({ type: 'signup', email: b.email,
+        const { error } = await client().auth.resend({ type: 'signup', email: b.email,
           options: { emailRedirectTo: process.env.APP_URL, captchaToken: b.captcha } });
+        if (error?.status === 429)
+          return reply(res,429,{ error: 'Please wait before requesting another code.' });
+        if (error)
+          return reply(res,503,{ error: 'Could not send a code right now. Please try again later.' });
       }
       return reply(res,200,{ message: 'If verification is pending, a new code was sent.' });
     }
     if (b.action === 'register') {
       if (!b.username || !email.safeParse(b.email).success || !b.password || b.password !== b.confirm) return reply(res,400,{ error: 'Check your details and passwords' });
+      // Escape LIKE wildcards so underscores in usernames are matched literally.
+      const pattern = b.username.replace(/[\\_%]/g, '\\$&');
+      const { data: existing, error: lookupError } = await admin().from('profiles')
+        .select('id').ilike('username', pattern).maybeSingle();
+      if (lookupError) return reply(res,503,{ error: 'Could not check username. Please try again.' });
+      if (existing) {
+        // A repeated registration can refer to an unverified account. Supabase
+        // signup may return success without sending another confirmation.
+        const { data: account, error: accountError } = await admin().auth.admin.getUserById(existing.id);
+        if (accountError) return reply(res,503,{ error: 'Could not check account. Please try again.' });
+        const user = account.user;
+        if (!user || user.email_confirmed_at || user.email?.toLowerCase() !== b.email.toLowerCase())
+          return reply(res,409,{ error: 'That username is already taken.' });
+        const verdict = await emailVerdict(b.email);
+        if (verdict !== 'approved') return reply(res,400,{ error: 'Could not verify your email domain.' });
+        const { error } = await client().auth.resend({ type:'signup', email:b.email,
+          options:{ emailRedirectTo:process.env.APP_URL, captchaToken:b.captcha } });
+        if (error) return reply(res,503,{ error: 'Could not resend your code yet. Please wait a minute and try again.' });
+        return reply(res,200,{ message:'Check your email to verify your account.' });
+      }
       const verdict = await emailVerdict(b.email);
       if (verdict !== 'approved') {
         await logEmailRejection(b.email,verdict);
-        return reply(res,200,{ message: 'Check your email to verify your account.' });
+        return reply(res, verdict === 'mail_dns_unavailable' ? 503 : 400, {
+          error: verdict === 'mail_dns_unavailable' ? 'Could not check your email domain. Please try again.' : 'Please use a valid, non-disposable email address.'
+        });
       }
       const { error } = await client().auth.signUp({ email: b.email, password: b.password,
         options: { data: { username: b.username }, emailRedirectTo: process.env.APP_URL, captchaToken:b.captcha } });
-      if (error) console.error('Registration could not be completed');
+      if (error) {
+        console.error('Registration failed:', error.code || error.status || 'unknown');
+        return reply(res,503,{ error: 'Registration could not send your verification code. Please try again.' });
+      }
       return reply(res,200,{ message: 'Check your email to verify your account.' });
     }
     if (b.action === 'login') {
