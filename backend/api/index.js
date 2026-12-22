@@ -17,10 +17,11 @@ const room = z.object({
 });
 const actions = ['create','join','snapshot','ready','start','call','leave','rematch'];
 const bodySchema = z.object({
-  action: z.enum(['register','login','logout','session','confirm','forgot','reset','password','profile','avatar','leaderboard','history','room']),
+  action: z.enum(['register','login','logout','session','confirm','resend','forgot','reset','password','profile','avatar','leaderboard','history','room']),
   username: username.optional(), email: email.optional(), identifier: z.string().min(1).max(254).optional(),
   password: password.optional(), confirm: password.optional(), current: password.optional(),
   captcha: z.string().min(1).max(2048).optional(),
+  otp: z.string().regex(/^\d{6,10}$/).optional(),
   token_hash: z.string().min(1).max(512).optional(), purpose: z.enum(['signup','recovery']).optional(),
   avatar: z.number().int().min(0).max(5).optional(), offset: z.number().int().min(0).max(1000000).optional(),
   operation: z.enum(actions).optional(), room: room.optional(),
@@ -54,7 +55,7 @@ async function currentSession(req, res) {
 async function limit(req, name, identifier = '') {
   const ip = requestIp(req);
   const db = admin();
-  const auth = ['login','register','forgot','confirm','password','reset','logout'].includes(name);
+  const auth = ['login','register','forgot','confirm','resend','password','reset','logout'].includes(name);
   const rules = [[name + ':ip:' + ip, auth ? 20 : 240, auth ? 900 : 60]];
   if (identifier) rules.push([name + ':id:' + identifier.toLowerCase(), 8, 900]);
   for (const [key, max, seconds] of rules) {
@@ -64,9 +65,13 @@ async function limit(req, name, identifier = '') {
   return true;
 }
 async function confirmToken(b, res) {
-  if (!b.purpose || !b.token_hash) return reply(res,400,{ error: 'Invalid link' });
-  const { data, error } = await client().auth.verifyOtp({ token_hash: b.token_hash, type: b.purpose });
-  if (error || !data.session) return reply(res,400,{ error: 'Link expired or already used' });
+  if (!b.purpose || (!b.token_hash && !(b.email && b.otp)))
+    return reply(res,400,{ error: 'Enter your email and code' });
+  const credentials = b.token_hash
+    ? { token_hash: b.token_hash, type: b.purpose }
+    : { email: b.email, token: b.otp, type: b.purpose === 'signup' ? 'email' : 'recovery' };
+  const { data, error } = await client().auth.verifyOtp(credentials);
+  if (error || !data.session) return reply(res,400,{ error: 'Code or link is invalid or expired' });
   const sid = await openAppSession(data.user);
   if (!sid) return reply(res,403,{ error: 'Account unavailable' });
   let session = sessionValue(data.session,false,sid,data.user.id);
@@ -103,11 +108,25 @@ export default async function handler(req, res) {
     const b = parsed.data;
     if (b.action === 'session' && !readCookie(req.headers.cookie))
       return reply(res,401,{ error: 'Sign in required' });
-    if (!await limit(req, b.action, ['login','forgot','register'].includes(b.action) ? (b.identifier || b.email || '') : ''))
+    if (b.action === 'confirm' && b.email && b.otp) {
+      const { data, error } = await admin().rpc('limit_request', {
+        k: abuseKey('otp:' + b.purpose + ':' + b.email.toLowerCase()), max_count: 5, seconds: 900
+      });
+      if (error || !data) return reply(res,429,{ error: 'Too many attempts. Try again later.' });
+    }
+    if (!await limit(req, b.action, ['login','forgot','register','resend'].includes(b.action) ? (b.identifier || b.email || '') : ''))
       return reply(res,429,{ error: 'Too many requests. Try again later.' });
-    if (['register','login','forgot'].includes(b.action) && (!process.env.TURNSTILE_SITE_KEY || !b.captcha))
+    if (['register','login','forgot','resend'].includes(b.action) && (!process.env.TURNSTILE_SITE_KEY || !b.captcha))
       return reply(res,400,{ error:'Security check required' });
     if (b.action === 'confirm') return await confirmToken(b,res);
+    if (b.action === 'resend') {
+      if (!b.email) return reply(res,400,{ error: 'Enter your email' });
+      if (await acceptableEmail(b.email)) {
+        await client().auth.resend({ type: 'signup', email: b.email,
+          options: { emailRedirectTo: process.env.APP_URL, captchaToken: b.captcha } });
+      }
+      return reply(res,200,{ message: 'If verification is pending, a new code was sent.' });
+    }
     if (b.action === 'register') {
       if (!b.username || !email.safeParse(b.email).success || !b.password || b.password !== b.confirm) return reply(res,400,{ error: 'Check your details and passwords' });
       const verdict = await emailVerdict(b.email);
@@ -136,9 +155,9 @@ export default async function handler(req, res) {
     }
     if (b.action === 'forgot') {
       if (!email.safeParse(b.email).success) return reply(res,400,{ error: 'Invalid email' });
-      if (!await acceptableEmail(b.email)) return reply(res,200,{ message: 'If the account exists, a reset link has been sent.' });
+      if (!await acceptableEmail(b.email)) return reply(res,200,{ message: 'If the account exists, a reset code has been sent.' });
       await client().auth.resetPasswordForEmail(b.email, { redirectTo: process.env.APP_URL, captchaToken:b.captcha });
-      return reply(res,200,{ message: 'If the account exists, a reset link has been sent.' });
+      return reply(res,200,{ message: 'If the account exists, a reset code has been sent.' });
     }
     if (b.action === 'logout') {
       const s = await currentSession(req,res);

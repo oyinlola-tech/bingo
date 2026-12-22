@@ -3,3 +3,7 @@
 **/.env*
 !**/.env.example
 *.tmp
+
+# Supabase CLI local connection metadata
+backend/supabase/.temp/
+backend/supabase/.branches/

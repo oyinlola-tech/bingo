@@ -170,12 +170,15 @@ func _auth(mode: String) -> void:
 	if mode == "register": _field("confirm", "Confirm password", true)
 	_button("Register" if mode == "register" else "Sign in", _submit_auth.bind(mode), true)
 	_button("Sign in" if mode == "register" else "Create account", _auth.bind("login" if mode == "register" else "register"))
-	if mode == "login": _button("Forgot password", _forgot)
+	if mode == "login":
+		_button("Enter verification code", _code_entry.bind("signup", ""))
+		_button("Forgot password", _forgot)
 	_button("Back to title", _title)
 
 func _submit_auth(mode: String) -> void:
 	if busy: return
 	busy = true
+	var address := _value("email")
 	var data := {"password": _value("password")}
 	if mode == "register":
 		data.merge({"username": _value("username"), "email": _value("email"), "confirm": _value("confirm")})
@@ -186,8 +189,8 @@ func _submit_auth(mode: String) -> void:
 	if result.has("error"):
 		_message(result.error)
 	elif mode == "register":
-		_auth("login")
-		_message("Check your email to verify your account.")
+		_code_entry("signup", address)
+		_message("Enter the code sent to your email.")
 	else:
 		var session := await CloudApi.session()
 		if session.has("error"):
@@ -196,12 +199,52 @@ func _submit_auth(mode: String) -> void:
 		signed_in = true
 		_home()
 
+func _code_entry(purpose: String, address: String) -> void:
+	_build("Verify email" if purpose == "signup" else "Reset password")
+	_label("Enter the code from your Bingo email.")
+	_field("email", "Email address")
+	fields["email"].text = address
+	_field("otp", "Email verification code")
+	_button("Confirm code", func():
+		if busy: return
+		busy = true
+		var result := await CloudApi.request_api("confirm", {
+			"email": _value("email"), "otp": _value("otp").strip_edges(), "purpose": purpose
+		})
+		busy = false
+		if result.has("error"):
+			_message(result.error)
+			return
+		signed_in = true
+		if purpose == "recovery":
+			_show_password("reset")
+		else:
+			_home()
+			_message("Email verified.")
+	, true)
+	_button("Send a new code", func():
+		if busy: return
+		var email_address := _value("email")
+		busy = true
+		var result := await CloudApi.request_api("resend" if purpose == "signup" else "forgot", {"email": email_address})
+		busy = false
+		_message(str(result.get("error", result.get("message", "Check your email."))))
+	_button("Back to sign in", _auth.bind("login"))
+
 func _forgot() -> void:
 	_build("Forgot password")
 	_field("email", "Email address")
-	_button("Send reset link", func():
-		var result := await CloudApi.request_api("forgot", {"email": _value("email")})
-		_message(str(result.get("error", result.get("message", ""))))
+	_button("Send reset code", func():
+		if busy: return
+		var address := _value("email")
+		busy = true
+		var result := await CloudApi.request_api("forgot", {"email": address})
+		busy = false
+		if result.has("error"):
+			_message(result.error)
+		else:
+			_code_entry("recovery", address)
+			_message("If the account exists, a reset code was sent.")
 	, true)
 	_button("Back to sign in", _auth.bind("login"))
 

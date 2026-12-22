@@ -64,7 +64,7 @@ func _security_challenge() -> String:
 
 func request_api(action: String, fields: Dictionary = {}) -> Dictionary:
 	var captcha := ""
-	if action in ["register", "login", "forgot"]:
+	if action in ["register", "login", "forgot", "resend"]:
 		captcha = await _security_challenge()
 		if captcha.is_empty():
 			return {"error": "Security check cancelled or unavailable."}
