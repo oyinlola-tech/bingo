@@ -1,70 +1,99 @@
-# Deploying Bingo on cPanel without shell access
+# Bingo on cPanel
 
-Godot remains the game client. GitHub Actions builds the Node server and mail
-job into self-contained bundles, uploads a versioned release through cPanel's
-HTTPS File Manager API, switches the startup files and requests a Passenger
-restart. No SSH, server-side npm install or interactive shell is required.
-Supabase still provides Auth, PostgreSQL and Realtime.
+Godot remains the client. The cPanel deployment uses Node 22+, PostgreSQL,
+local account authentication, SMTP and PostgreSQL notifications. Supabase and
+Vercel remain available during the transition. No SSH access is required.
 
-## One-time hosting setup
+## Hosting setup
 
-1. In cPanel, add `bingo.oluwayemi.me` as a domain. In Cloudflare, create an
-   A record `bingo` pointing to the shared IP shown in cPanel. Keep it DNS-only
-   while issuing the certificate. The observed IP was `51.38.146.100`.
-2. Use Let's Encrypt SSL in cPanel to install a certificate for the hostname.
-   Confirm HTTPS works with a trusted certificate before sending credentials
-   or changing the Supabase email hook. If using Cloudflare proxy later, set
-   TLS to Full (strict).
-3. In File Manager, create `/home/telente/bingo-app` and a private
-   `/home/telente/.bingo.env` outside the web root. Set permissions to 0600.
-   Copy the variable names from `backend/.env.example`, supply the production
-   values privately, and set `APP_URL=https://bingo.oluwayemi.me`.
-   Preserve the existing session, abuse and hook secrets when migrating.
-   Configure SMTP with the mailbox's secure outgoing settings.
-4. In Application Manager, register an application for
-   `bingo.oluwayemi.me`, path `bingo-app`, startup `app.js`. The host must
-   support Node 22 or newer and allow environment variables. Set
-   `BINGO_ENV_FILE=/home/telente/.bingo.env`. If registration requires the
-   startup file first, deploy the first release before registering.
-5. In cPanel Manage API Tokens, create a dedicated deployment token. Treat it
-   as a privileged account credential. Store it directly in GitHub, never in
-   the repository or chat. Rotate it if exposed.
+1. In cPanel, create the PostgreSQL database and a dedicated database user using
+   **PostgreSQL Database Wizard**. Grant that user access to the Bingo database
+   only. Record the full names shown by cPanel.
+2. In File Manager, create /home/telente/.bingo.env outside the web root.
+   Copy the contents of backend/.env.cpanel.example into it and enter the
+   database credentials, mailbox password and Turnstile keys privately.
+   Set permissions to 0600. URL-encode special characters in the database
+   password. Confirm the PostgreSQL host and port with the provider.
+3. The SMTP mailbox is bingo@telente.site. Use the secure outgoing settings
+   from **Email Accounts → Connect Devices**. The observed settings were
+   mail.telente.site, port 465, TLS. Check SPF and DKIM in Email Deliverability.
+4. Generate the missing session and abuse secrets using the bundled
+   bootstrap-secrets.mjs job. In **Cron Jobs**, use the host's Node 22 executable
+   followed by /home/telente/bingo-app/bootstrap-secrets.mjs. Remove the job
+   after it succeeds. Existing nonempty secrets are preserved. Do not rotate
+   ABUSE_HASH_SECRET casually because it identifies existing accounts.
+5. In **Application Manager**, register bingo.oluwayemi.me with application
+   path bingo-app and startup file app.js. Node 22 or newer is required.
+   The application must be able to read /home/telente/.bingo.env. The generated
+   startup file sets BINGO_ENV_FILE automatically.
+6. Add a recurring cron job using the same Node executable and
+   /home/telente/bingo-app/mail-cron.mjs for queued emails and cleanup.
+   Ask the host for the Node executable path if it is not shown in cPanel.
 
-## GitHub Actions
+If Application Manager cannot start Node 22 or the account cannot install
+pgcrypto, the hosting provider must enable those capabilities. If there is a
+reverse proxy, ask the host for its exact trusted IPs and configure
+TRUSTED_PROXY_IPS. Never trust arbitrary forwarded headers. Incorrect proxy
+configuration makes network-based ranking protection unreliable.
 
-Create the `cpanel-production` GitHub environment with these secrets.
+## GitHub deployment
 
-| Secret | Value |
-| --- | --- |
-| `CPANEL_API_URL` | Trusted HTTPS cPanel origin, such as `https://cpanel.telente.site` |
-| `CPANEL_USER` | cPanel account username |
-| `CPANEL_TOKEN` | Dedicated cPanel API token |
+In the cpanel-production GitHub environment, set CPANEL_API_URL,
+CPANEL_USER and CPANEL_TOKEN. Use a dedicated cPanel API token and protect it
+as a privileged credential. Set repository variable CPANEL_DEPLOY_ENABLED=true.
+**Deploy to cPanel** builds and uploads versioned releases over HTTPS without
+SSH. It does not upload credentials or database contents. Keep old releases
+until the new one is verified.
 
-Set repository variable `CPANEL_DEPLOY_ENABLED=true` when ready. Run
-**Deploy to cPanel** manually in Actions. Subsequent pushes to main deploy
-automatically. The workflow uploads only built application files. It does not
-upload secrets or modify database contents. Old release directories remain
-available for recovery; review disk usage periodically. To roll back, redeploy
-the desired commit.
+When BINGO_DATABASE_MODE=postgres, startup applies only pending SQL migrations.
+A PostgreSQL advisory lock prevents concurrent migration runs. Applied
+migrations are checksum-verified. An untracked existing Bingo schema is
+refused. Never edit an applied migration. The database user must own the
+Bingo schema. No reset or data deletion is performed.
 
-The cPanel API must permit File Manager uploads and creating directories.
-If the provider disables API tokens, File Manager API access or Node apps,
-ask the host to enable them. The workflow has not been verified against a
-live cPanel token.
+The legacy Supabase migration workflow runs only if the repository variable
+SUPABASE_MIGRATIONS_ENABLED is explicitly true.
 
-## Database and email
+## Existing accounts and games
 
-The separate **Verify and migrate** workflow applies pending Supabase migrations
-using the `production` environment secrets documented in that workflow.
-Review migrations before pushing to main. Never reset the production database.
+A fresh database starts empty. To preserve existing Supabase accounts and
+history, back up both databases and schedule a maintenance window. Stop writes
+to the old application before the final import. Keep the old deployment and
+database available for rollback.
 
-After HTTPS and the application work, update Supabase Auth's site URL and
-Send Email hook to `https://bingo.oluwayemi.me/api/send-auth-email`. Preserve
-the signing secret. Add the hostname to the Turnstile widget. Check SMTP
-SPF and DKIM in cPanel Email Deliverability and publish the required records
-in the authoritative DNS zone. Test registration, verification, recovery,
-multiplayer and rankings before retiring the existing deployment.
+1. Obtain a read-only Supabase PostgreSQL connection suitable for a consistent
+   snapshot. It must be able to read auth.users and the Bingo tables. Use a
+   secure direct or session connection. Store it temporarily as
+   SOURCE_DATABASE_URL in the private .bingo.env file.
+2. Run /home/telente/bingo-app/import-supabase.mjs through cPanel Cron Jobs
+   with the Node 22 executable. Without --apply it only reports row counts.
+   Review those counts and confirm the destination is empty.
+3. Run the same command with --apply once. The importer locks the destination,
+   imports accounts and game data transactionally, and refuses a populated
+   destination. It supports Supabase bcrypt password hashes. Unsupported
+   accounts cause the import to stop for review. Existing sessions and
+   one-time codes are deliberately not imported. Users sign in again.
+4. Remove the import cron job and SOURCE_DATABASE_URL immediately. Verify
+   account counts, sign-in, profiles, leaderboard and a two-player match.
+   Keep backups until the cutover is verified.
 
-For mail retries and cleanup, use cPanel Cron Jobs with the host's Node 22
-executable and `/home/telente/bingo-app/mail-cron.mjs`. Ask the provider for
-the executable path if it is not shown in Application Manager.
+The import preserves game history, statistics, trust and security records.
+Trust fingerprints are recalculated with the destination abuse key. Temporary
+sessions, rate-limit buckets, pending mail and recovery grants are not copied.
+An interrupted import rolls back account and game rows. The schema migrations
+may already have been applied, which is safe to retry on the empty target.
+
+## Security and cutover
+
+Turnstile is validated server-side using TURNSTILE_SECRET_KEY and the expected
+hostname. Add bingo.oluwayemi.me to the widget. Passwords use scrypt, imported
+bcrypt hashes remain supported, and sessions are revocable, encrypted,
+HttpOnly and Secure. Email codes expire after ten minutes and are single-use.
+SMTP credentials and database URLs stay on the server.
+
+The client receives authorized room snapshots through long polling awakened
+by PostgreSQL LISTEN/NOTIFY. Notifications contain only room IDs. A timeout
+restores state after disconnection. The database validates moves and results.
+
+Do not switch the public game or disable Supabase until real SMTP delivery,
+Turnstile, imported login, reconnection and ranking have been tested on cPanel.

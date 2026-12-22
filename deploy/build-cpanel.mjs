@@ -8,7 +8,9 @@ await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await build({
   absWorkingDir: root,
-  entryPoints: { server: 'backend/server.js', 'mail-cron': 'backend/scripts/mail-cron.js' },
+  entryPoints: { server: 'backend/server.js', 'mail-cron': 'backend/scripts/mail-cron.js',
+    'import-supabase': 'backend/scripts/import-supabase.js',
+    'bootstrap-secrets': 'backend/scripts/bootstrap-secrets.js' },
   outdir: fileURLToPath(output),
   outExtension: { '.js': '.mjs' },
   bundle: true,
@@ -18,3 +20,4 @@ await build({
   banner: { js: 'import { createRequire as __bingoCreateRequire } from "node:module"; const require = __bingoCreateRequire(import.meta.url);' },
 });
 await cp(new URL('../backend/public/', import.meta.url), new URL('public/', output), { recursive: true });
+await cp(new URL('../backend/postgres/', import.meta.url), new URL('postgres/', output), { recursive: true });

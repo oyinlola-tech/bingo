@@ -47,10 +47,12 @@ async function uploadDirectory(source, destination) {
 
 // Upload an isolated release before switching the startup files.
 await uploadDirectory(build, app + '/releases/' + release);
-const init = 'import("node:os").then(({homedir}) => { process.env.BINGO_ENV_FILE ||= homedir() + "/.bingo.env"; return import("./releases/' + release + '/';
+const init = 'import("node:os").then(({homedir}) => { process.env.BINGO_ENV_FILE ||= homedir() + "/.bingo.env"; process.env.BINGO_DATABASE_MODE ||= "postgres"; return import("./releases/' + release + '/';
 await upload(app, [
   ['app.js', init + 'server.mjs"); }).catch(error => { console.error("Startup failed", error); process.exitCode = 1; });\n'],
   ['mail-cron.mjs', init + 'mail-cron.mjs"); }).catch(error => { console.error("Mail job failed", error); process.exitCode = 1; });\n'],
+  ['import-supabase.mjs', init + 'import-supabase.mjs"); }).catch(error => { console.error("Import failed", error); process.exitCode = 1; });\n'],
+  ['bootstrap-secrets.mjs', init + 'bootstrap-secrets.mjs"); }).catch(error => { console.error("Configuration failed", error); process.exitCode = 1; });\n'],
 ]);
 await upload(app + '/tmp', [['restart.txt', String(Date.now())]]);
 console.log('Published release ' + release);

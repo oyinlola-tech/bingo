@@ -2,6 +2,7 @@
 **/node_modules/
 **/.env*
 !**/.env.example
+!**/.env.cpanel.example
 *.tmp
 
 # Supabase CLI local connection metadata

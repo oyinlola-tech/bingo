@@ -42,11 +42,18 @@ jobs:
       - name: Test API and concurrent moves
         working-directory: backend
         run: npm ci && npm test
+      - name: Test standalone PostgreSQL authentication and rooms
+        working-directory: backend
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres bingo_standalone_test
+          BINGO_TEST_POSTGRES_URL=postgresql://postgres:postgres@localhost:5432/bingo_standalone_test npm test
       - name: Check Godot export freshness
         run: python3 deploy/export-manifest.py --check
 
   migrate:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: vars.SUPABASE_MIGRATIONS_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: verify
     runs-on: ubuntu-latest
     environment: production
