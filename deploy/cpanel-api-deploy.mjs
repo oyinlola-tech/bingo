@@ -45,6 +45,37 @@ async function uploadDirectory(source, destination) {
   }
 }
 
+async function uapi(module, fn, parameters = {}) {
+  const url = new URL('/execute/' + module + '/' + fn, origin);
+  for (const [key, value] of Object.entries(parameters)) url.searchParams.set(key, value);
+  const response = await fetch(url, {
+    method: 'GET', redirect: 'error',
+    headers: { Authorization: 'cpanel ' + CPANEL_USER + ':' + CPANEL_TOKEN },
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!response.ok) throw new Error('cPanel ' + module + ' API HTTP ' + response.status);
+  const result = await response.json();
+  if (result.status !== 1) {
+    const errors = Array.isArray(result.errors) ? result.errors.join('; ') : 'request rejected';
+    throw new Error('cPanel ' + module + ' API failed: ' + errors);
+  }
+  return result.data;
+}
+
+async function ensurePassengerApp() {
+  const applications = await uapi('PassengerApps', 'list_applications');
+  if (!Array.isArray(applications)) throw new Error('cPanel did not return its Passenger applications');
+  const existing = applications.find(item => item.name === 'bingo');
+  if (!existing) {
+    await uapi('PassengerApps', 'register_application', {
+      name: 'bingo', path: app, domain: 'bingo.oluwayemi.me', base_uri: '/',
+      deployment_mode: 'production', enabled: '1',
+    });
+  } else if (existing.path !== app || existing.domain !== 'bingo.oluwayemi.me') {
+    throw new Error('A Passenger app named bingo exists with a different path or domain; refusing to change it');
+  }
+}
+
 // Upload an isolated release before switching the startup files.
 await uploadDirectory(build, app + '/releases/' + release);
 const init = 'import("node:os").then(({homedir}) => { process.env.BINGO_ENV_FILE ||= homedir() + "/.bingo.env"; process.env.BINGO_DATABASE_MODE ||= "postgres"; return import("./releases/' + release + '/';
@@ -55,4 +86,5 @@ await upload(app, [
   ['bootstrap-secrets.mjs', init + 'bootstrap-secrets.mjs"); }).catch(error => { console.error("Configuration failed", error); process.exitCode = 1; });\n'],
 ]);
 await upload(app + '/tmp', [['restart.txt', String(Date.now())]]);
-console.log('Published release ' + release);
+await ensurePassengerApp();
+console.log('Published release ' + release + ' and verified the Passenger app registration');
