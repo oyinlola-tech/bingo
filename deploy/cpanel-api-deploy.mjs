@@ -103,6 +103,14 @@ async function reportHostingState(application) {
   };
   console.log('cPanel Passenger app:', JSON.stringify(safeApp));
   try {
+    const domains = await uapi('DomainInfo','list_domains');
+    console.log('cPanel domain mapping:', JSON.stringify({
+      bingo_domain_present: JSON.stringify(domains).includes('bingo.oluwayemi.me'),
+    }));
+  } catch {
+    console.log('cPanel domain mapping: metadata lookup unavailable');
+  }
+  try {
     const entries = records(await uapi('Fileman','list_files',{ dir: '/home/' + CPANEL_USER, show_hidden: '1' }));
     const env = entries.find(item => field(item,['file','filename','name','basename']) === '.bingo.env');
     console.log('cPanel environment file:', env
@@ -110,6 +118,15 @@ async function reportHostingState(application) {
       : JSON.stringify({ exists: false }));
   } catch {
     console.log('cPanel environment file: metadata lookup unavailable');
+  }
+  try {
+    const entries = records(await uapi('Fileman','list_files',{ dir: app }));
+    const names = entries.map(item => String(field(item,['file','filename','name','basename'])).split('/').pop());
+    console.log('cPanel app root files:', JSON.stringify({
+      startup: names.includes('app.js'), release_directory: names.includes('releases'), restart_directory: names.includes('tmp'),
+    }));
+  } catch {
+    console.log('cPanel app root files: metadata lookup unavailable');
   }
   try {
     const response = await fetch('https://bingo.oluwayemi.me/api/challenge', {
