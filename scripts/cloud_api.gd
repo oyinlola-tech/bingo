@@ -12,6 +12,7 @@ var token_expires := 0
 var realtime_token := ""
 var realtime_url := ""
 var public_key := ""
+var local_database := false
 
 func _ready() -> void:
 	if OS.has_feature("web"):
@@ -99,6 +100,8 @@ func request_api(action: String, fields: Dictionary = {}) -> Dictionary:
 		return {"error": "Invalid server response"}
 	if response[1] < 200 or response[1] >= 300:
 		return {"error": str(parsed.get("error", "Request failed"))}
+	if parsed.has("local"):
+		local_database = bool(parsed["local"])
 	if parsed.has("realtime_token"):
 		realtime_token = str(parsed["realtime_token"])
 		token_expires = int(parsed.get("expires", 0))

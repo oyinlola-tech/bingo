@@ -18,6 +18,7 @@ async function rawBody(req) {
 
 export default async function handler(req,res) {
   res.setHeader('Cache-Control','no-store');
+  if (process.env.BINGO_DATABASE_MODE === 'postgres') return res.status(404).json({});
   if (req.method !== 'POST') return res.status(405).json({});
   const secret = process.env.SEND_EMAIL_HOOK_SECRET;
   if (!secret || (!process.env.SMTP_HOST && !process.env.RESEND_API_KEY) || !process.env.EMAIL_FROM || !process.env.APP_URL)

@@ -32,6 +32,7 @@ var _connecting := false
 var _refreshing_token := false
 var _following := false
 var _last_connected := true
+var _watch_generation := 0
 
 func is_ws_connected() -> bool:
 	return not room_id.is_empty()
@@ -49,6 +50,7 @@ func set_server_url(_url: String) -> void:
 	pass
 
 func disconnect_from_server() -> void:
+	_watch_generation += 1
 	_socket.close()
 	_joined = false
 	room_id = ""
@@ -77,6 +79,7 @@ func join_room(code: String, _player_name: String = "", _avatar_idx: int = 0, _u
 	room_state_updated.emit(_lobby_data(state))
 
 func _attach(snapshot: Dictionary) -> void:
+	_watch_generation += 1
 	_socket.close()
 	state = snapshot
 	room_id = str(snapshot.id)
@@ -87,6 +90,19 @@ func _attach(snapshot: Dictionary) -> void:
 	_retry = 0
 	_poll_time = 0
 	_open_socket()
+	if CloudApi.local_database:
+		_watch_room(_watch_generation)
+
+func _watch_room(generation: int) -> void:
+	while generation == _watch_generation and not room_id.is_empty():
+		var result := await CloudApi.request_api("watch", {
+			"room": {"id": room_id, "revision": int(state.get("revision", 0))}
+		})
+		if generation != _watch_generation: return
+		if result.has("error"):
+			await get_tree().create_timer(2.0).timeout
+		else:
+			_apply(result.data)
 
 func _lobby_data(s: Dictionary) -> Dictionary:
 	var d := s.duplicate()
@@ -242,6 +258,7 @@ func _follow_rematch(id: String) -> void:
 	rematch_started.emit(d)
 
 func _open_socket() -> void:
+	if CloudApi.local_database: return
 	if CloudApi.realtime_url.is_empty() or CloudApi.public_key.is_empty() or room_id.is_empty():
 		return
 	_socket = WebSocketPeer.new()
@@ -259,6 +276,7 @@ func _send(topic: String, event: String, payload: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if room_id.is_empty():
 		return
+	if CloudApi.local_database: return
 	if CloudApi.token_expires > 0 and Time.get_unix_time_from_system() > CloudApi.token_expires - 90 and not _refreshing_token:
 		_refresh_token()
 	_socket.poll()

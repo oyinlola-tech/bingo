@@ -12,9 +12,15 @@ export function abuseKey(value) {
   return createHmac('sha256',key).update(value).digest('hex');
 }
 export function requestIp(req) {
-  // Vercel sets this header at its trusted edge. Local development uses the socket.
-  const raw = String(process.env.VERCEL ? req.headers['x-vercel-forwarded-for'] || '' : req.socket?.remoteAddress || '')
-    .split(',')[0].trim().replace(/^::ffff:/,'');
+  const normalize = value => String(value || '').trim().replace(/^::ffff:/,'');
+  const socket = normalize(req.socket?.remoteAddress);
+  const trusted = new Set((process.env.TRUSTED_PROXY_IPS || '').split(',').map(normalize).filter(Boolean));
+  let raw = process.env.VERCEL ? normalize(String(req.headers['x-vercel-forwarded-for'] || '').split(',')[0]) : socket;
+  // Walk from the immediate peer toward the client only through configured proxies.
+  if (!process.env.VERCEL && trusted.has(socket)) {
+    const chain = String(req.headers['x-forwarded-for'] || '').split(',').map(normalize);
+    while (trusted.has(raw) && chain.length) raw = chain.pop();
+  }
   if (!isIP(raw)) throw new Error('Trusted client address unavailable');
   return raw;
 }

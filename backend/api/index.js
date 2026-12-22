@@ -3,6 +3,7 @@ import { client, admin } from '../lib/supabase.js';
 import { cookie, readCookie, unseal, validOrigin } from '../lib/security.js';
 import { queueMail } from '../lib/mail.js';
 import { randomUUID } from 'node:crypto';
+import { localApi } from '../lib/local-auth.js';
 import { abuseKey, requestIp, networkKey, acceptableEmail, emailVerdict, logEmailRejection, openAppSession,
   validAppSession, revokeSession } from '../lib/abuse.js';
 
@@ -17,7 +18,7 @@ const room = z.object({
 });
 const actions = ['create','join','snapshot','ready','start','call','leave','rematch'];
 const bodySchema = z.object({
-  action: z.enum(['register','login','logout','session','confirm','resend','forgot','reset','password','profile','avatar','leaderboard','history','room']),
+  action: z.enum(['register','login','logout','session','confirm','resend','forgot','reset','password','profile','avatar','leaderboard','history','room','watch']),
   username: username.optional(), email: email.optional(), identifier: z.string().min(1).max(254).optional(),
   password: z.string().min(1).max(72).refine(s => Buffer.byteLength(s, 'utf8') <= 72).optional(),
   confirm: password.optional(), current: password.optional(),
@@ -107,6 +108,7 @@ export default async function handler(req, res) {
     const parsed = bodySchema.safeParse(req.body);
     if (!parsed.success) return reply(res,400,{ error: 'Invalid input' });
     const b = parsed.data;
+    if (process.env.BINGO_DATABASE_MODE === 'postgres') return await localApi(b,req,res);
     if (b.action === 'session' && !readCookie(req.headers.cookie))
       return reply(res,401,{ error: 'Sign in required' });
     if (b.action === 'confirm' && b.email && b.otp) {

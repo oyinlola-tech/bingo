@@ -9,6 +9,10 @@ import emailHook from './api/send-auth-email.js';
 import mailWorker from './api/mail-worker.js';
 
 if (process.env.BINGO_ENV_FILE) process.loadEnvFile(process.env.BINGO_ENV_FILE);
+if (process.env.BINGO_DATABASE_MODE === 'postgres') {
+  const { migrate } = await import('./migrate.js');
+  await migrate();
+}
 const root = fileURLToPath(new URL('./public/', import.meta.url)).replace(/\/$/, '');
 const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8',
   '.wasm':'application/wasm', '.pck':'application/octet-stream', '.png':'image/png',
