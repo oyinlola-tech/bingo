@@ -1,0 +1,71 @@
+name: Verify and migrate
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      BINGO_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Apply migrations and exercise game rules
+        run: |
+          psql "$BINGO_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/tests/bootstrap.sql
+          for migration in backend/supabase/migrations/*.sql; do
+            psql "$BINGO_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+          psql "$BINGO_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f backend/tests/game.sql -f backend/tests/reconnect.sql \
+            -f backend/tests/abuse.sql -c 'select public.prune_security()'
+      - name: Test API and concurrent moves
+        working-directory: backend
+        run: npm ci && npm test
+      - name: Check Godot export freshness
+        run: python3 deploy/export-manifest.py --check
+
+  migrate:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: production-supabase-migrations
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.65.5
+      - name: Apply pending migrations
+        working-directory: backend
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" && test -n "$SUPABASE_DB_PASSWORD" && test -n "$SUPABASE_PROJECT_REF"
+          supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          supabase db push --linked --dry-run
+          supabase db push --linked --yes
