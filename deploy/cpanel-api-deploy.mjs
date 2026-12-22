@@ -111,6 +111,15 @@ async function reportHostingState(application) {
     console.log('cPanel domain mapping: metadata lookup unavailable');
   }
   try {
+    const domains = records(await uapi('DomainInfo','domains_data'));
+    const bingo = domains.find(item => field(item,['domain','servername']) === 'bingo.oluwayemi.me');
+    console.log('cPanel web root:', bingo ? JSON.stringify({
+      found: true, document_root: field(bingo,['documentroot','docroot','document_root']),
+    }) : JSON.stringify({ found: false }));
+  } catch {
+    console.log('cPanel web root: metadata lookup unavailable');
+  }
+  try {
     const entries = records(await uapi('Fileman','list_files',{ dir: '/home/' + CPANEL_USER, show_hidden: '1' }));
     const env = entries.find(item => field(item,['file','filename','name','basename']) === '.bingo.env');
     console.log('cPanel environment file:', env
