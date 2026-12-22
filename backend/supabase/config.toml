@@ -1,0 +1,16 @@
+project_id = "bingo-grid-duel"
+
+[db]
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+otp_expiry = 3600
+
+[realtime]
+enabled = true
