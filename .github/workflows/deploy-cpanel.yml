@@ -6,6 +6,10 @@ on:
         description: Inspect hosting without deploying
         type: boolean
         default: false
+      split_deploy:
+        description: Deploy the separate Bingo API Passenger application
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -39,6 +43,8 @@ jobs:
       - name: Test and bundle
         if: github.event_name != 'workflow_dispatch' || !inputs.inspect_only
         working-directory: backend
+        env:
+          BINGO_SPLIT_DEPLOY: ${{ inputs.split_deploy || 'false' }}
         run: |
           npm ci
           npm test
@@ -46,6 +52,7 @@ jobs:
       - name: Upload release through cPanel HTTPS
         if: github.event_name != 'workflow_dispatch' || !inputs.inspect_only
         env:
+          BINGO_SPLIT_DEPLOY: ${{ inputs.split_deploy || 'false' }}
           CPANEL_API_URL: ${{ secrets.CPANEL_API_URL }}
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}

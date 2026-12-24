@@ -53,6 +53,10 @@ const server = createServer(async (req,res) => {
   };
   res.redirect = (n,path) => { res.writeHead(n,{ Location:path }).end(); };
   try {
+    const base = process.env.BINGO_BASE_PATH;
+    if (base && (req.url === base || req.url.startsWith(base + '/'))) {
+      req.url = req.url.slice(base.length) || '/';
+    }
     const url = new URL(req.url,'http://localhost');
     const route = routes[url.pathname];
     if (route) {
