@@ -12,8 +12,10 @@ Vercel remain available during the transition. No SSH access is required.
 2. In File Manager, create /home/telente/.bingo.env outside the web root.
    Copy the contents of backend/.env.cpanel.example into it and enter the
    database credentials, mailbox password and Turnstile keys privately.
-   Set permissions to 0600. URL-encode special characters in the database
-   password. Confirm the PostgreSQL host and port with the provider.
+   Set permissions to 0600. Enter PGHOST, PGPORT, PGDATABASE, PGUSER and
+   PGPASSWORD separately. Use the full cPanel database and user names. Quote
+   passwords containing # or spaces. Confirm host and port with the provider.
+   Remove DATABASE_URL if using these fields.
 3. The SMTP mailbox is bingo@telente.site. Use the secure outgoing settings
    from **Email Accounts → Connect Devices**. The observed settings were
    mail.telente.site, port 465, TLS. Check SPF and DKIM in Email Deliverability.
