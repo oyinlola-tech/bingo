@@ -1,0 +1,56 @@
+const { CPANEL_API_URL, CPANEL_USER, CPANEL_TOKEN } = process.env;
+const origin = new URL(CPANEL_API_URL);
+if (origin.protocol !== 'https:' || origin.username || origin.password ||
+    origin.pathname !== '/' || !/^[a-zA-Z0-9_]+$/.test(CPANEL_USER || '') || !CPANEL_TOKEN)
+  throw new Error('Invalid cPanel configuration');
+async function read(module, fn, params = {}) {
+  const url = new URL('/execute/' + module + '/' + fn, origin);
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  const response = await fetch(url, { headers: { Authorization: 'cpanel ' + CPANEL_USER + ':' + CPANEL_TOKEN },
+    redirect: 'error', signal: AbortSignal.timeout(45000) });
+  const result = await response.json();
+  if (!response.ok || result.status !== 1) throw new Error(module + '/' + fn + ' unavailable');
+  return result.data;
+}
+function list(data) {
+  return Array.isArray(data) ? data : data?.files || data?.applications || Object.values(data || {});
+}
+const name = item => String(item.file || item.filename || item.name || item.basename || '').split('/').pop();
+const apps = list(await read('PassengerApps','list_applications'));
+for (const app of apps.filter(a => (a.name || a.app_name) === 'bingo-passenger')) {
+  console.log('Application', JSON.stringify({ name: app.name || app.app_name, path: app.path,
+    domain: app.domain, base_uri: app.base_uri, enabled: app.enabled, mode: app.deployment_mode }));
+}
+const domains = list(await read('DomainInfo','domains_data',{ format: 'list' }));
+const domain = domains.find(d => (d.domain || d.servername) === 'bingo.telente.site');
+const root = domain?.documentroot || domain?.docroot || domain?.document_root;
+console.log('Domain document root', root || 'missing');
+for (const dir of [root, '/home/' + CPANEL_USER + '/bingo-passenger'].filter(Boolean)) {
+  try {
+    const files = list(await read('Fileman','list_files',{ dir, show_hidden: '1' }));
+    console.log('Directory', dir, JSON.stringify(files.map(name)));
+    if (files.some(f => name(f) === '.htaccess')) {
+      const data = await read('Fileman','get_file_content',{ dir, file: '.htaccess' });
+      const directives = String(data.content || '').split('\n').filter(line => /^\s*Passenger/i.test(line));
+      console.log('Passenger directives', JSON.stringify(directives));
+    }
+    for (const file of files.map(name).filter(f => /^(stderr\.log|passenger\.log)$/i.test(f))) {
+      const data = await read('Fileman','get_file_content',{ dir, file });
+      const content = String(data.content || '');
+      console.log('Startup log indicators', JSON.stringify({ file, bytes: content.length,
+        nodeVersion: /Node\.js v[\d.]+/.exec(content)?.[0],
+        moduleError: /MODULE_NOT_FOUND|ERR_MODULE_NOT_FOUND/.test(content),
+        permission: /EACCES|permission denied/i.test(content),
+        database: /ECONNREFUSED|password authentication failed|database .* does not exist/i.test(content),
+        syntax: /SyntaxError|Unexpected token/.test(content),
+        startup: /Bingo startup failed/.test(content) }));
+    }
+  } catch { console.log('Directory inspection unavailable', dir); }
+}
+for (const path of ['/', '/api/challenge']) {
+  try {
+    const r = await fetch('https://bingo.telente.site' + path,{ redirect:'manual', signal:AbortSignal.timeout(15000) });
+    console.log('Public', path, r.status, r.headers.get('content-type'), r.headers.get('server'));
+    await r.body?.cancel();
+  } catch { console.log('Public request failed'); }
+}

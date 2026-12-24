@@ -45,6 +45,13 @@ jobs:
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
         run: node deploy/inspect-split-hosting.mjs
+      - name: Inspect Passenger routing
+        if: github.event_name == 'workflow_dispatch' && inputs.inspect_only
+        env:
+          CPANEL_API_URL: ${{ secrets.CPANEL_API_URL }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
+        run: node deploy/inspect-passenger.mjs
       - uses: actions/setup-node@v4
         if: github.event_name != 'workflow_dispatch' || !inputs.inspect_only
         with:
