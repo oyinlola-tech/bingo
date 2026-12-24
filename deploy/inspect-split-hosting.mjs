@@ -1,0 +1,37 @@
+const { CPANEL_API_URL, CPANEL_USER, CPANEL_TOKEN } = process.env;
+if (!CPANEL_API_URL || !CPANEL_USER || !CPANEL_TOKEN) throw new Error('Missing cPanel configuration');
+const base = new URL(CPANEL_API_URL);
+if (base.protocol !== 'https:' || base.pathname !== '/' || base.username || base.password)
+  throw new Error('Expected an HTTPS cPanel origin');
+
+async function read(module, method, params = {}) {
+  const url = new URL('/execute/' + module + '/' + method, base);
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  const response = await fetch(url, {
+    headers: { Authorization: 'cpanel ' + CPANEL_USER + ':' + CPANEL_TOKEN },
+    redirect: 'error', signal: AbortSignal.timeout(30000),
+  });
+  const result = await response.json();
+  if (!response.ok || result.status !== 1) throw new Error(module + '/' + method + ' failed');
+  return result.data;
+}
+const domains = await read('DomainInfo', 'domains_data', { format: 'list' });
+const list = Array.isArray(domains) ? domains : Object.values(domains || {});
+console.log('API domain owned:', list.some(d => (d.domain || d.servername) === 'api-bingo.oluwayemi.me'));
+const apps = await read('PassengerApps', 'list_applications');
+for (const app of Array.isArray(apps) ? apps : Object.values(apps || {})) {
+  if (String(app.name || app.app_name || '').includes('bingo')) {
+    console.log('Bingo application:', JSON.stringify({
+      name: app.name || app.app_name, domain: app.domain, path: app.path, enabled: app.enabled,
+    }));
+  }
+}
+for (const host of ['bingo.oluwayemi.me', 'api-bingo.oluwayemi.me']) {
+  try {
+    const response = await fetch('https://' + host + '/api/challenge', {
+      redirect: 'manual', signal: AbortSignal.timeout(15000),
+    });
+    console.log(host, response.status, response.headers.get('content-type'));
+    await response.body?.cancel();
+  } catch { console.log(host, 'unreachable'); }
+}
