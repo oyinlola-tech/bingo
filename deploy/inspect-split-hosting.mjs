@@ -201,7 +201,17 @@ try {
     'network connection refused timeout timed out invalid argument executable found executable format ' +
     'unsupported architecture platform system resource temporarily unavailable name already exists ' +
     'container runtime crun runc seccomp cgroup namespace rootless policy registry TLS certificate ' +
-    'process exited status code output stderr stdout warning').toLowerCase().split(' '));
+    'process exited status code output stderr stdout warning connect connecting bus dbus d bus systemd ' +
+    'user users session login linger lingering loginctl system service services root userns subuid subgid ' +
+    'uid gid mapping mappings is are was were does exist exists does not medium found available ' +
+    'daemon socket sockets command commands failed returned reason internal unexpected response ' +
+    'scope unit units dbus-daemon xdg runtime directory missing requires required configured ' +
+    'configuration enabled disabled enable host supervisor no such file empty volume volumes ' +
+    'address already in use listening listen proxy registry authentication credentials unauthorized ' +
+    'unshare clone chown chmod permissions chowning chownat fuse fuse-overlayfs slirp4netns ' +
+    'netavark pasta iptables network database storage driver graphroot runroot ' +
+    'read write read-only filesystem feature flags argument parsing invalid name container ' +
+    'OCI runtime attempted exit error running command session manager access denied forbidden').toLowerCase().split(' '));
   const lines = String(file?.content || '').split('\n').filter(Boolean).map(line =>
     (line.match(/[A-Za-z_]+|[0-9]+|[^A-Za-z_0-9]+/g) || []).map(token =>
       /^[0-9]+$/.test(token) && Number(token) < 1000 ? token :
