@@ -1,7 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/setup_screen.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/game_bg.png" id="2_bg"]
+
+[ext_resource type="Script" path="res://scripts/touch_scroll.gd" id="3_scroll"]
 
 [node name="SetupScreen" type="Control" groups=["pf_scene"]]
 layout_mode = 3
@@ -72,6 +74,7 @@ layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 scroll_deadzone = 8
+script = ExtResource("3_scroll")
 
 [node name="MainCenter" type="CenterContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll"]
 layout_mode = 2

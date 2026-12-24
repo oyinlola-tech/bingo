@@ -51,6 +51,8 @@ var _tile_buttons: Array[Button] = []
 var _avatar_buttons: Array[Button] = []
 var _timer_buttons: Array[Button] = []
 var _mobile_name_callback: JavaScriptObject
+var _mobile_board_tools: VBoxContainer
+var _mobile_undo: Button
 @onready var main_scroll: ScrollContainer = $HUDLayer/SafeMargin/RootVBox/MainScroll
 
 func _ready() -> void:
@@ -62,6 +64,7 @@ func _ready() -> void:
 	_build_avatar_picker()
 	_build_turn_timer_picker()
 	_build_board_grid()
+	_build_mobile_board_tools()
 
 	back_btn.pressed.connect(_on_back_pressed)
 	mute_btn.pressed.connect(_on_mute_pressed)
@@ -283,6 +286,35 @@ func _build_board_grid() -> void:
 		board_grid.add_child(btn)
 		_tile_buttons.append(btn)
 
+func _build_mobile_board_tools() -> void:
+	_mobile_board_tools = VBoxContainer.new()
+	_mobile_board_tools.visible = false
+	board_grid.get_parent().add_child(_mobile_board_tools)
+	_mobile_undo = Button.new()
+	_mobile_undo.text = "Undo last placement"
+	_mobile_undo.custom_minimum_size.y = 52
+	UITheme.style_secondary_button(_mobile_undo)
+	_mobile_board_tools.add_child(_mobile_undo)
+	_mobile_undo.pressed.connect(_on_undo_pressed)
+	var fill := Button.new()
+	fill.text = "Fill remaining and return"
+	fill.custom_minimum_size.y = 52
+	UITheme.style_secondary_button(fill)
+	_mobile_board_tools.add_child(fill)
+	fill.pressed.connect(_on_place_mode_pressed)
+
+func _sync_mobile_board_layout() -> void:
+	if not is_instance_valid(_mobile_board_tools):
+		return
+	var viewport := get_viewport_rect().size
+	var board_first := viewport.y > viewport.x and _place_mode
+	_mobile_board_tools.visible = board_first
+	_mobile_undo.disabled = _place_history.is_empty()
+	var first: Control = board_panel if board_first else profile_panel
+	if main_split.get_child(0) != first:
+		main_split.move_child(first,0)
+		main_scroll.set_deferred("scroll_vertical",0)
+
 func _load_player_setup(p_idx: int) -> void:
 	_setup_player_idx = p_idx
 	var p: Dictionary = GameState.players[p_idx]
@@ -355,6 +387,7 @@ func _refresh_avatar_highlights() -> void:
 			btn.add_theme_stylebox_override("pressed", sb)
 
 func _refresh_board_ui() -> void:
+	_sync_mobile_board_layout()
 	var accent: Color = GameState.players[_setup_player_idx]["accent"]
 	var vp: Vector2 = get_viewport_rect().size
 	var tile_fs: int = 22 if vp.x < 700.0 else 26
@@ -482,18 +515,6 @@ func _on_place_mode_pressed() -> void:
 		_place_mode = false
 		_next_place_num = 26
 	_refresh_board_ui()
-	if _place_mode:
-		_reveal_board.call_deferred()
-
-func _reveal_board() -> void:
-	# Wait for the portrait containers to reflow after the hint and undo appear.
-	await get_tree().process_frame
-	if not is_inside_tree() or not is_instance_valid(main_scroll):
-		return
-	var board_top := board_panel.get_global_transform_with_canvas().origin.y
-	var scroll_top := main_scroll.get_global_transform_with_canvas().origin.y
-	main_scroll.scroll_vertical += int(board_top - scroll_top)
-
 func _on_undo_pressed() -> void:
 	if _online_board_locked or _place_history.is_empty():
 		return
