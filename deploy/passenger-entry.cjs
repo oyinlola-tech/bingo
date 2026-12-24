@@ -46,6 +46,8 @@ async function start() {
 }
 start().catch(error => {
   // Avoid logging connection strings or credentials from dependency errors.
-  console.error('Bingo startup failed:', error.code || error.name);
+  const missingFunction = /function ([a-zA-Z0-9_.]+)\(/.exec(error.message || '')?.[1];
+  console.error('Bingo startup failed:', error.code || error.name,
+    missingFunction ? 'missing function ' + missingFunction : '');
   process.exitCode = 1;
 });
