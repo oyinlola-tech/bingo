@@ -12,7 +12,13 @@ if (origin.protocol !== 'https:' || origin.username || origin.password ||
     origin.pathname !== '/' || origin.search || origin.hash) {
   throw new Error('CPANEL_API_URL must be an HTTPS origin');
 }
-const app = '/home/' + CPANEL_USER + '/bingo-app';
+const split = process.env.BINGO_SPLIT_DEPLOY === 'true';
+const selector = process.env.BINGO_SELECTOR_DEPLOY === 'true';
+if (selector && !split) throw new Error('Selector deployment requires split mode');
+const appName = selector ? 'bingo-node' : split ? 'bingo-api' : 'bingo';
+const domain = split ? 'telente.site' : 'bingo.oluwayemi.me';
+const baseUri = selector ? '/bingo-node' : split ? '/bingo-api' : '/';
+const app = '/home/' + CPANEL_USER + (selector ? '/bingo-node' : split ? '/bingo-api' : '/bingo-app');
 const release = GITHUB_SHA + '-' + GITHUB_RUN_ID + '-' + GITHUB_RUN_ATTEMPT;
 const build = new URL('./.cpanel-build/', import.meta.url);
 
@@ -45,6 +51,7 @@ async function uploadDirectory(source, destination) {
   }
 }
 
+
 async function uapi(module, fn, parameters = {}) {
   const url = new URL('/execute/' + module + '/' + fn, origin);
   for (const [key, value] of Object.entries(parameters)) url.searchParams.set(key, value);
@@ -67,17 +74,21 @@ async function ensurePassengerApp() {
   const applications = Array.isArray(data) ? data :
     data && typeof data === 'object' ? Object.values(data) : null;
   if (!applications) throw new Error('cPanel did not return its Passenger applications');
-  const existing = applications.find(item => item && (item.name === 'bingo' || item.app_name === 'bingo'));
+  const occupied = applications.find(item => item && item.domain === domain && item.base_uri === baseUri &&
+    (item.name || item.app_name) !== appName);
+  if (occupied) throw new Error('The requested Passenger route is already occupied');
+  const existing = applications.find(item => item && (item.name === appName || item.app_name === appName));
   if (!existing) {
     await uapi('PassengerApps', 'register_application', {
-      name: 'bingo', path: app, domain: 'bingo.oluwayemi.me', base_uri: '/',
+      name: appName, path: app, domain, base_uri: baseUri,
       deployment_mode: 'production', enabled: '1',
     });
   } else if ((existing.path && existing.path !== app) ||
-      (existing.domain && existing.domain !== 'bingo.oluwayemi.me')) {
+      (existing.domain && existing.domain !== domain) ||
+      (existing.base_uri && existing.base_uri !== baseUri)) {
     throw new Error('A Passenger app named bingo exists with a different path or domain; refusing to change it');
   }
-  return existing || { name: 'bingo', domain: 'bingo.oluwayemi.me', path: app, base_uri: '/' };
+  return existing || { name: appName, domain, path: app, base_uri: baseUri };
 }
 
 function records(data) {
@@ -166,8 +177,21 @@ async function reportHostingState(application) {
 }
 
 // Upload an isolated release before switching the startup files.
+if (selector) {
+  // CloudLinux Selector must create this environment in its UI first.
+  const entries = records(await uapi('Fileman', 'list_files', { dir: app, show_hidden: '1' }));
+  if (!entries.some(item => String(field(item, ['file','filename','name','basename'])).split('/').pop() === 'app.js'))
+    throw new Error('Create the bingo-node Node.js Selector application with startup file app.js first');
+} else if (split) {
+  // Check the route before uploading or changing anything.
+  const apps = await uapi('PassengerApps', 'list_applications');
+  const list = Array.isArray(apps) ? apps : Object.values(apps || {});
+  if (list.some(item => item.domain === domain && item.base_uri === baseUri &&
+      (item.name || item.app_name) !== appName)) throw new Error('Passenger route is occupied');
+}
 await uploadDirectory(build, app + '/releases/' + release);
-const init = 'import("node:os").then(({homedir}) => { process.env.BINGO_ENV_FILE ||= homedir() + "/.bingo.env"; process.env.BINGO_DATABASE_MODE ||= "postgres"; return import("./releases/' + release + '/';
+const init = 'import("node:os").then(({homedir}) => { process.env.BINGO_ENV_FILE ||= homedir() + "/.bingo.env"; process.env.BINGO_DATABASE_MODE ||= "postgres"; ' +
+  (split ? 'process.env.BINGO_BASE_PATH = "' + baseUri + '"; ' : '') + 'return import("./releases/' + release + '/';
 await upload(app, [
   ['app.js', init + 'server.mjs"); }).catch(error => { console.error("Startup failed", error); process.exitCode = 1; });\n'],
   ['mail-cron.mjs', init + 'mail-cron.mjs"); }).catch(error => { console.error("Mail job failed", error); process.exitCode = 1; });\n'],
@@ -175,6 +199,18 @@ await upload(app, [
   ['bootstrap-secrets.mjs', init + 'bootstrap-secrets.mjs"); }).catch(error => { console.error("Configuration failed", error); process.exitCode = 1; });\n'],
 ]);
 await upload(app + '/tmp', [['restart.txt', String(Date.now())]]);
-const application = await ensurePassengerApp();
-console.log('Published release ' + release + ' and verified the Passenger app registration');
-await reportHostingState(application);
+const application = selector ? null : await ensurePassengerApp();
+console.log('Published release ' + release + (selector ? ' to the existing Node.js Selector directory' :
+  ' and verified the Passenger app registration'));
+if (split) {
+  try {
+    const response = await fetch('https://telente.site' + baseUri + '/api/challenge', {
+      redirect: 'manual', signal: AbortSignal.timeout(30000),
+    });
+    console.log('Split API challenge HTTP:', response.status, response.headers.get('content-type'));
+    await response.body?.cancel();
+    if (response.status !== 200) throw new Error('Split API health check did not return 200');
+  } catch (error) {
+    throw new Error('Release uploaded but API health check failed: ' + (error.cause?.code || error.message));
+  }
+} else await reportHostingState(application);

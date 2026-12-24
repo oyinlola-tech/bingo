@@ -19,5 +19,10 @@ await build({
   target: 'node22',
   banner: { js: 'import { createRequire as __bingoCreateRequire } from "node:module"; const require = __bingoCreateRequire(import.meta.url);' },
 });
-await cp(new URL('../backend/public/', import.meta.url), new URL('public/', output), { recursive: true });
+if (process.env.BINGO_SPLIT_DEPLOY === 'true') {
+  await mkdir(new URL('public/', output), { recursive: true });
+  await cp(new URL('../backend/public/error.html', import.meta.url), new URL('public/error.html', output));
+} else {
+  await cp(new URL('../backend/public/', import.meta.url), new URL('public/', output), { recursive: true });
+}
 await cp(new URL('../backend/postgres/', import.meta.url), new URL('postgres/', output), { recursive: true });

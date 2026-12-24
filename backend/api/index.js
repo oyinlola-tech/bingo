@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { client, admin } from '../lib/supabase.js';
-import { cookie, readCookie, unseal, validOrigin } from '../lib/security.js';
+import { cookie, readCookie, unseal } from '../lib/security.js';
+import { allowedOrigin, applyCors } from '../lib/cors.js';
 import { queueMail } from '../lib/mail.js';
 import { randomUUID } from 'node:crypto';
 import { localApi } from '../lib/local-auth.js';
@@ -96,6 +97,7 @@ function confirmLink(req,res) {
   return res.redirect(303,'/?' + query);
 }
 export default async function handler(req, res) {
+  if (applyCors(req, res)) return;
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
   try {
@@ -104,7 +106,7 @@ export default async function handler(req, res) {
     if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json'))
       return reply(res,415,{ error: 'JSON required' });
     if (Number(req.headers['content-length'] || 0) > 16384) return reply(res,413,{ error: 'Request too large' });
-    if (!validOrigin(req.headers.origin, process.env.APP_URL)) return reply(res,403,{ error: 'Origin rejected' });
+    if (!allowedOrigin(req.headers.origin)) return reply(res,403,{ error: 'Origin rejected' });
     const parsed = bodySchema.safeParse(req.body);
     if (!parsed.success) return reply(res,400,{ error: 'Invalid input' });
     const b = parsed.data;
