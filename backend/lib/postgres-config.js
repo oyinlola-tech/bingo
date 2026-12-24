@@ -1,6 +1,21 @@
 const localHosts = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 
 export function postgresConfig(env = process.env) {
+  // Meridian mounts the PostgreSQL Unix socket into the application container.
+  // Its injected DB_* fields describe that socket without exposing a TCP port.
+  if (env.DB_HOST === '/var/run/postgresql') {
+    if (['PGHOST', 'PGDATABASE', 'PGUSER'].some(key => env[key]))
+      throw new Error('Remove separate PG settings when using the managed database');
+    for (const key of ['DB_NAME', 'DB_USER', 'DB_PASSWORD'])
+      if (!env[key]) throw new Error(key + ' is required');
+    const port = Number(env.DB_PORT || 5432);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('DB_PORT must be a valid port');
+    return {
+      host: env.DB_HOST, port, database: env.DB_NAME, user: env.DB_USER,
+      password: env.DB_PASSWORD, ssl: false,
+      max: 5, connectionTimeoutMillis: 10000, idleTimeoutMillis: 30000,
+    };
+  }
   // PGPASSWORD and PGPORT may be set by tools even when a URL is used.
   const fields = ['PGHOST', 'PGDATABASE', 'PGUSER'];
   const hasFields = fields.some(key => Boolean(env[key]));
