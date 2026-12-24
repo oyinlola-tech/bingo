@@ -27,7 +27,7 @@ for (const app of Array.isArray(apps) ? apps : Object.values(apps || {})) {
     }));
   }
 }
-for (const dir of ['bingo-api', 'bingo-api/releases', 'bingo-api/tmp']) {
+for (const dir of ['bingo-api', 'bingo-api/releases', 'bingo-api/tmp', 'bingo-node', 'bingo-node/tmp']) {
   try {
     const entries = await read('Fileman', 'list_files', { dir: '/home/' + CPANEL_USER + '/' + dir });
     const files = Array.isArray(entries) ? entries : entries?.files || [];
@@ -45,7 +45,7 @@ if (root) {
     }));
   } catch { console.log('Primary routing unavailable'); }
 }
-for (const host of ['bingo.oluwayemi.me', 'api-bingo.oluwayemi.me', 'telente.site/bingo-api']) {
+for (const host of ['bingo.oluwayemi.me', 'api-bingo.oluwayemi.me', 'telente.site/bingo-api', 'telente.site/bingo-node']) {
   try {
     const response = await fetch('https://' + host + '/api/challenge', {
       redirect: 'manual', signal: AbortSignal.timeout(15000),
