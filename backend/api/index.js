@@ -4,6 +4,7 @@ import { cookie, readCookie, unseal } from '../lib/security.js';
 import { allowedOrigin, applyCors } from '../lib/cors.js';
 import { queueMail } from '../lib/mail.js';
 import { randomUUID } from 'node:crypto';
+import { diagnostic, diagnosticCode } from '../lib/diagnostics.js';
 import { localApi } from '../lib/local-auth.js';
 import { abuseKey, requestIp, networkKey, acceptableEmail, emailVerdict, logEmailRejection, openAppSession,
   validAppSession, revokeSession } from '../lib/abuse.js';
@@ -249,7 +250,8 @@ export default async function handler(req, res) {
     if (error) return reply(res,400,{ error: safeErrors.has(error.message) ? error.message : 'Request could not be completed' });
     return reply(res,200,{ data });
   } catch (e) {
-    console.error('Request failed:',e.message);
-    return reply(res,500,{ error: 'Service unavailable' });
+    const reference = req.bingoRequestId || randomUUID();
+    diagnostic('api_failure',{ requestId:reference,stage:req.bingoStage || 'request',code:diagnosticCode(e) });
+    return reply(res,503,{ error:'Service unavailable. Please try again.',reference });
   }
 }
