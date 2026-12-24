@@ -45,7 +45,7 @@ for (const dir of [root, '/home/' + CPANEL_USER + '/bingo-passenger'].filter(Boo
         syntax: /SyntaxError|Unexpected token/.test(content),
         probe: (content.match(/Bingo PostgreSQL capabilities: \{[a-zA-Z0-9_":,]+\}/g) || []).slice(-1),
       probeError: (content.match(/Bingo PostgreSQL probe failed: [A-Za-z0-9_]+/g) || []).slice(-1),
-      startup: /Bingo startup failed/.test(content), startupReason: /Bingo startup failed: ([A-Za-z0-9_]+)/.exec(content)?.[1], missingFunctions:[...new Set(content.match(/missing function [a-zA-Z0-9_.]+/g) || [])] }));
+      startup: /Bingo startup failed/.test(content), startupReason: [...content.matchAll(/Bingo startup failed: ([A-Za-z0-9_]+)/g)].at(-1)?.[1], missingFunctions:[...new Set(content.match(/missing function [a-zA-Z0-9_.]+/g) || [])] }));
     }
   } catch { console.log('Directory inspection unavailable', dir); }
 }
@@ -82,10 +82,3 @@ try {
   }
 
 } catch { console.log('Private configuration metadata unavailable'); }
-for (const path of ['/', '/api/challenge']) {
-  try {
-    const r = await fetch('https://bingo.telente.site' + path,{ redirect:'manual', signal:AbortSignal.timeout(15000) });
-    console.log('Public', path, r.status, r.headers.get('content-type'), r.headers.get('server'));
-    await r.body?.cancel();
-  } catch { console.log('Public request failed'); }
-}
