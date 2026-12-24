@@ -94,9 +94,11 @@ if (Buffer.from(env.SESSION_SECRET,'base64').length !== 32 ||
   throw new Error('Existing session or abuse secret has invalid length');
 
 await call('WebApp','configure', {
+  name:'bingo', db:'link', db_engine:'postgresql', db_name:dbName,
+});
+await call('WebApp','configure', {
   name:'bingo', runtime_tag:'22', package_manager:'npm', mode:'production',
   build_command:'npm run build', startup_command:'npm start', output_dir:'',
-  db:'link', db_engine:'postgresql', db_name:dbName,
   env:JSON.stringify(env),
 }, true);
 console.log('Bingo environment configured and existing database linked');
