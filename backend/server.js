@@ -1,6 +1,7 @@
 // Node/Passenger entry point. The Godot export and API share one origin.
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
+import { acceptsGzip } from './lib/static-encoding.js';
 import { diagnostic, diagnosticCode } from './lib/diagnostics.js';
 import { checkSmtp } from './lib/smtp-check.js';
 import { checkRegistration } from './lib/registration-check.js';
@@ -91,8 +92,17 @@ const server = createServer(async (req,res) => {
     }
     res.setHeader('Content-Type',types[extname(path)] || 'application/octet-stream');
     res.setHeader('Cache-Control','no-cache');
+    let source = path;
+    if (['.pck','.wasm'].includes(extname(path))) {
+      res.setHeader('Vary','Accept-Encoding');
+      if (acceptsGzip(req.headers['accept-encoding']) && existsSync(path + '.gz')) {
+        source = path + '.gz';
+        res.setHeader('Content-Encoding','gzip');
+      }
+    }
+    res.setHeader('Content-Length',statSync(source).size);
     if (req.method === 'HEAD') { res.end(); return; }
-    createReadStream(path).on('error',() => res.destroy()).pipe(res);
+    createReadStream(source).on('error',() => res.destroy()).pipe(res);
   } catch (error) {
     if (!res.headersSent && error instanceof URIError) sendError(res,400);
     else if (!res.headersSent && apiRequest) {

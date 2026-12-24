@@ -1,5 +1,8 @@
 import { build } from '../backend/node_modules/esbuild/lib/main.js';
 import { cp, mkdir, rm } from 'node:fs/promises';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { createGzip, constants } from 'node:zlib';
+import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -24,5 +27,10 @@ if (process.env.BINGO_SPLIT_DEPLOY === 'true') {
   await cp(new URL('../backend/public/error.html', import.meta.url), new URL('public/error.html', output));
 } else {
   await cp(new URL('../backend/public/', import.meta.url), new URL('public/', output), { recursive: true });
+  for (const file of ['index.pck', 'index.wasm']) {
+    const source = new URL('public/' + file, output);
+    await pipeline(createReadStream(source), createGzip({ level: constants.Z_BEST_COMPRESSION }),
+      createWriteStream(new URL('public/' + file + '.gz', output)));
+  }
 }
 await cp(new URL('../backend/postgres/', import.meta.url), new URL('postgres/', output), { recursive: true });
