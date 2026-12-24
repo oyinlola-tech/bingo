@@ -43,7 +43,7 @@ for (const dir of [root, '/home/' + CPANEL_USER + '/bingo-passenger'].filter(Boo
         permission: /EACCES|permission denied/i.test(content),
         database: /ECONNREFUSED|password authentication failed|database .* does not exist/i.test(content),
         syntax: /SyntaxError|Unexpected token/.test(content),
-        startup: /Bingo startup failed/.test(content) }));
+        startup: /Bingo startup failed/.test(content), startupReason: /Bingo startup failed: ([A-Za-z0-9_]+)/.exec(content)?.[1] }));
     }
   } catch { console.log('Directory inspection unavailable', dir); }
 }
@@ -62,6 +62,23 @@ try {
 try {
   const files = list(await read('Fileman','list_files',{ dir:'/home/' + CPANEL_USER, show_hidden:'1' }));
   console.log('Private configuration present', files.some(f => name(f) === '.bingo-passenger.env'));
+  if (files.some(f => name(f) === '.bingo-passenger.env')) {
+    const { parseEnv } = await import('node:util');
+    const data = await read('Fileman','get_file_content',{dir:'/home/' + CPANEL_USER, file:'.bingo-passenger.env'});
+    const config = parseEnv(data.content);
+    let url;
+    try { if (config.DATABASE_URL) url = new URL(config.DATABASE_URL); } catch {}
+    console.log('Private configuration checks', JSON.stringify({
+      hasUrl:!!config.DATABASE_URL, validUrl:!!url,
+      localHost:!!url && ['localhost','127.0.0.1','[::1]'].includes(url.hostname),
+      expectedDatabase:!!url && decodeURIComponent(url.pathname.slice(1)) === 'telente_bingo',
+      expectedUser:!!url && decodeURIComponent(url.username) === 'telente_bingo_app',
+      hasFields:!!config.PGHOST && !!config.PGDATABASE && !!config.PGUSER,
+      sessionKeyBytes:Buffer.from(config.SESSION_SECRET || '', 'base64').length,
+      hasAbuseKey:!!config.ABUSE_HASH_SECRET, hasCronKey:!!config.CRON_SECRET
+    }));
+  }
+
 } catch { console.log('Private configuration metadata unavailable'); }
 for (const path of ['/', '/api/challenge']) {
   try {
