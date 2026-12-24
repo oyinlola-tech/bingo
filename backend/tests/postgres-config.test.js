@@ -24,3 +24,15 @@ test('incomplete, conflicting and invalid settings fail closed', () => {
   assert.throws(() => postgresConfig({ PGHOST:'localhost', PGDATABASE:'db', PGUSER:'u', PGPASSWORD:'p', PGPORT:'0' }), /PGPORT/);
   assert.throws(() => postgresConfig({ DATABASE_URL:'https://example.com/db' }), /PostgreSQL URL/);
 });
+
+test('Meridian managed PostgreSQL uses the mounted Unix socket', () => {
+  const config = postgresConfig({
+    DB_HOST:'/var/run/postgresql', DB_PORT:'5432', DB_NAME:'game',
+    DB_USER:'game_user', DB_PASSWORD:'p#@', DATABASE_URL:'postgresql://ignored',
+  });
+  assert.equal(config.host,'/var/run/postgresql');
+  assert.equal(config.password,'p#@');
+  assert.equal(config.ssl,false);
+  assert.deepEqual(databaseEndpoint(config),['/var/run/postgresql',5432,'game']);
+  assert.throws(() => postgresConfig({ DB_HOST:'/var/run/postgresql' }), /DB_NAME/);
+});
