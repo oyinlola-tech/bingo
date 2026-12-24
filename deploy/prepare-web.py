@@ -28,3 +28,21 @@ if 'property="og:title"' not in html:
 """
     html = html.replace("\t</head>", metadata + "\t</head>")
 path.write_text(html)
+
+# Godot's generated stream tracker must propagate interrupted downloads.
+# Otherwise a failed network read leaves the preload promise pending forever.
+loader = path.with_suffix(".js")
+javascript = loader.read_text()
+old = """onloadprogress(reader, controller).then(function () {
+					controller.close();
+				});"""
+new = """onloadprogress(reader, controller).then(function () {
+					controller.close();
+				}).catch(function (error) {
+					controller.error(error);
+				});"""
+if old in javascript:
+    javascript = javascript.replace(old, new)
+elif "controller.error(error);" not in javascript:
+    raise SystemExit("Godot download tracker changed; review web loader")
+loader.write_text(javascript)
