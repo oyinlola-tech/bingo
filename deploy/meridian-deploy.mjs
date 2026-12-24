@@ -23,7 +23,17 @@ async function call(module, method, params = {}, post = false) {
     const categories = ['env_not_editable','database_exists','database_error','database_unavailable',
       'db_error','feature_disabled','invalid_parameter','permission_denied','internal_error',
       'domain_unavailable','requires_build','concurrent_update'];
+    const words = new Set(('the a an is are was not does exist database databases postgresql postgres mysql engine ' +
+      'user users account name named specified requested linked link create created system could cannot can be found ' +
+      'on this server for to of with and or existing already owned by cpanel application app feature enabled ' +
+      'permission denied requires required connection access privileges grant role socket missing unavailable ' +
+      'available running installed invalid valid must failed failure error environment variables file source ' +
+      'only supported configured configuration password').split(' '));
+    const safeMessages = (Array.isArray(result.errors) ? result.errors : []).map(message =>
+      String(message).replace(/[A-Za-z_][A-Za-z_0-9]*|[0-9]+/g, word =>
+        words.has(word.toLowerCase()) ? word : '[redacted]').slice(0, 400));
     console.log('Failure diagnostics:', JSON.stringify({
+      messages: safeMessages,
       category: result.metadata?.error_category || raw.metadata?.error_category || null,
       matches: categories.filter(x => detail.includes(x)),
       mentions: ['postgresql','postgres','socket','database','environment','permission','parameter',
