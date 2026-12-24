@@ -99,3 +99,20 @@ restores state after disconnection. The database validates moves and results.
 
 Do not switch the public game or disable Supabase until real SMTP delivery,
 Turnstile, imported login, reconnection and ranking have been tested on cPanel.
+
+## Registration diagnostics
+
+Passenger writes redacted JSON lines to
+`~/bingo-private-logs/application.jsonl` outside the web root. The file rotates
+at 5 MiB to `application.jsonl.previous`. If writing fails, records fall back
+to the Passenger stderr log. No passwords, email addresses, codes or session
+tokens are included in these structured records.
+
+The server checks SMTP authentication on startup without sending a message.
+Use the **Deploy to cPanel** workflow with **read_diagnostics** enabled to
+read the last 50 redacted records. A registration failure includes a request
+reference and a stage such as `account_insert`, `code_store` or
+`email_transport`. Check the private log in cPanel File Manager for older
+records. SMTP configuration errors require updating the private environment
+file and restarting Passenger. The generated `~/.bingo-passenger.env` is the
+file currently loaded by Passenger.

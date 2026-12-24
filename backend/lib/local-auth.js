@@ -9,6 +9,7 @@ import { abuseKey, identityKey, emailVerdict, requestIp, networkKey, newSessionI
 import { cookie, readCookie, unseal } from './security.js';
 import { deliverLocalMail } from './local-mail.js';
 import { waitForRoom } from './room-watch.js';
+import { diagnostic } from './diagnostics.js';
 
 async function transaction(fn) {
   const db = await pool().connect();
@@ -33,15 +34,18 @@ async function findUser(identifier) {
   return result.rows[0];
 }
 function codeHash(id,purpose,code) { return abuseKey('otp:' + id + ':' + purpose + ':' + code); }
-async function sendCode(user,purpose,send = sendTransactional) {
+async function sendCode(user,purpose,send = sendTransactional,stage = () => {}) {
+  stage('code_store');
   const code = String(randomInt(0,100000000)).padStart(8,'0');
   await pool().query(
     'insert into auth.email_codes(user_id,purpose,code_hash,expires_at) values($1,$2,$3,now()+interval \'10 minutes\') ' +
     'on conflict(user_id,purpose) do update set code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0',
     [user.id,purpose,codeHash(user.id,purpose,code)]);
+  stage('email_render');
   const html = await render(React.createElement(AuthMessage,{
     action:purpose, code, username:user.raw_user_meta_data?.username || '', origin:process.env.APP_URL
   }));
+  stage('email_transport');
   await send({ from:process.env.EMAIL_FROM,to:user.email,
     subject:purpose === 'signup' ? 'Verify your Bingo account' : 'Reset your Bingo password',html });
 }
@@ -96,6 +100,7 @@ async function captchaValid(token) {
 }
 const reply = (res,status,data) => res.status(status).json(data);
 export async function localApi(b,req,res,services = {}) {
+  if (b.action === 'register') req.bingoStage = 'rate_limit';
   const authAction = ['register','login','forgot','confirm','resend','password','reset','logout'].includes(b.action);
   const ip = requestIp(req);
   const keys = [[b.action + ':ip:' + ip,authAction ? 20 : 240,authAction ? 900 : 60]];
@@ -105,14 +110,24 @@ export async function localApi(b,req,res,services = {}) {
     if (!await rpc('limit_request',{ k:abuseKey(key),max_count:max,seconds }))
       return reply(res,429,{ error:'Too many requests. Try again later.' });
   }
+  if (b.action === 'register') req.bingoStage = 'captcha';
   if (['register','login','forgot','resend'].includes(b.action) && !await (services.captchaValid || captchaValid)(b.captcha))
     return reply(res,400,{ error:'Security check required' });
   if (b.action === 'register') {
     if (!b.username || !b.email || !b.password || b.password !== b.confirm)
       return reply(res,400,{ error:'Check your details and passwords' });
-    if (await (services.emailVerdict || emailVerdict)(b.email) !== 'approved') return reply(res,400,{ error:'Please use a valid, non-disposable email address.' });
+    req.bingoStage = 'email_validation';
+    const verdict = await (services.emailVerdict || emailVerdict)(b.email);
+    if (verdict !== 'approved') {
+      diagnostic('registration_email_rejected',{ requestId:req.bingoRequestId,code:verdict.toUpperCase() });
+      if (verdict === 'mail_dns_unavailable')
+        return reply(res,503,{ error:'Email domain check unavailable. Please try again.' });
+      return reply(res,400,{ error:'Please use a valid, non-disposable email address.' });
+    }
+    req.bingoStage = 'password_hash';
     const hash = await hashPassword(b.password);
     let user;
+    req.bingoStage = 'account_insert';
     try {
       user = await transaction(async db => {
         const r = await db.query('insert into auth.users(email,encrypted_password,raw_user_meta_data) values($1,$2,$3) returning *',
@@ -122,11 +137,15 @@ export async function localApi(b,req,res,services = {}) {
     } catch (e) {
       if (e.code !== '23505') throw e;
       const existing = await findUser(b.email);
-      if (existing && !existing.email_confirmed_at && existing.raw_user_meta_data.username === b.username)
-        await sendCode(existing,'signup',services.send);
+      if (existing && !existing.email_confirmed_at && existing.raw_user_meta_data.username === b.username) {
+        req.bingoStage = 'verification_delivery';
+        await sendCode(existing,'signup',services.send,stage => { req.bingoStage = stage; });
+      }
       return reply(res,200,{ message:'Check your email to verify your account.' });
     }
-    await sendCode(user,'signup',services.send);
+    req.bingoStage = 'verification_delivery';
+    await sendCode(user,'signup',services.send,stage => { req.bingoStage = stage; });
+    diagnostic('registration_code_sent',{ requestId:req.bingoRequestId });
     return reply(res,200,{ message:'Check your email to verify your account.' });
   }
   if (b.action === 'resend' || b.action === 'forgot') {

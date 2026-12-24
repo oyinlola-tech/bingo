@@ -99,7 +99,7 @@ func request_api(action: String, fields: Dictionary = {}) -> Dictionary:
 	if not parsed is Dictionary:
 		return {"error": "Invalid server response"}
 	if response[1] < 200 or response[1] >= 300:
-		return {"error": str(parsed.get("error", "Request failed"))}
+		return {"error": str(parsed.get("error", "Request failed")), "status": response[1]}
 	if parsed.has("local"):
 		local_database = bool(parsed["local"])
 	if parsed.has("realtime_token"):

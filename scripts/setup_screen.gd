@@ -482,6 +482,17 @@ func _on_place_mode_pressed() -> void:
 		_place_mode = false
 		_next_place_num = 26
 	_refresh_board_ui()
+	if _place_mode:
+		_reveal_board.call_deferred()
+
+func _reveal_board() -> void:
+	# Wait for the portrait containers to reflow after the hint and undo appear.
+	await get_tree().process_frame
+	if not is_inside_tree() or not is_instance_valid(main_scroll):
+		return
+	var board_top := board_panel.get_global_transform_with_canvas().origin.y
+	var scroll_top := main_scroll.get_global_transform_with_canvas().origin.y
+	main_scroll.scroll_vertical += int(board_top - scroll_top)
 
 func _on_undo_pressed() -> void:
 	if _online_board_locked or _place_history.is_empty():
