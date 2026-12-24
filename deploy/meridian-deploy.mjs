@@ -76,13 +76,17 @@ if (!['postgres:', 'postgresql:'].includes(db.protocol) ||
     !['localhost','127.0.0.1','[::1]'].includes(db.hostname))
   throw new Error('Expected the existing local cPanel PostgreSQL database');
 const dbName = decodeURIComponent(db.pathname.slice(1));
-if (!dbName || !dbName.startsWith(CPANEL_USER + '_') || !/^[a-zA-Z0-9_]+$/.test(dbName))
-  throw new Error('Unexpected cPanel database name');
-const databases = await call('Postgresql','list_databases');
-if (!JSON.stringify(databases).includes(JSON.stringify(dbName)))
-  throw new Error('The configured database is not owned by this cPanel account');
-// Meridian injects its own DATABASE_URL and DB_* values after linking.
+const dbUser = decodeURIComponent(db.username);
+const dbPassword = decodeURIComponent(db.password);
+if (dbName !== 'telente_bingo' || dbUser !== 'telente_bingo_app' || !dbPassword)
+  throw new Error('Private configuration does not match the confirmed Bingo database and user');
+// Try the existing account through the local PostgreSQL socket without provisioning a new user.
 delete env.DATABASE_URL;
+env.DB_HOST = '/var/run/postgresql';
+env.DB_PORT = '5432';
+env.DB_NAME = dbName;
+env.DB_USER = dbUser;
+env.DB_PASSWORD = dbPassword;
 env.APP_URL = 'https://bingo.telente.site';
 env.BINGO_DATABASE_MODE = 'postgres';
 env.CORS_ALLOWED_ORIGINS = '';
@@ -94,15 +98,12 @@ if (Buffer.from(env.SESSION_SECRET,'base64').length !== 32 ||
   throw new Error('Existing session or abuse secret has invalid length');
 
 await call('WebApp','configure', {
-  name:'bingo', db:'link', db_engine:'postgresql', db_name:dbName,
-});
-await call('WebApp','configure', {
   name:'bingo', runtime_tag:'22', package_manager:'npm', mode:'production',
   build_command:'npm run build', startup_command:'npm start', output_dir:'',
   env:JSON.stringify(env),
 }, true);
-console.log('Bingo environment configured and existing database linked');
-await call('WebApp','redeploy',{ name:'bingo' });
+console.log('Bingo environment configured with existing database credentials');
+await call('WebApp','deploy',{ name:'bingo' });
 for (let i = 0; i < 60; i++) {
   await new Promise(resolve => setTimeout(resolve,10000));
   const current = await appState();
