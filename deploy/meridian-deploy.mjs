@@ -26,7 +26,11 @@ async function call(module, method, params = {}, post = false) {
     console.log('Failure diagnostics:', JSON.stringify({
       category: result.metadata?.error_category || raw.metadata?.error_category || null,
       matches: categories.filter(x => detail.includes(x)),
-      mentions: ['postgresql','socket','database','environment','permission','parameter','user','feature','password']
+      mentions: ['postgresql','postgres','socket','database','environment','permission','parameter',
+        'user','feature','password','could not find','does not exist','not found','not owned',
+        'already exists','already linked','failed to create','failed to link','unable to',
+        'not available','not enabled','not installed','not running','not supported','invalid',
+        'cannot','must','grant','privileges','disabled','link','create']
         .filter(x => detail.toLowerCase().includes(x))
     }));
     throw new Error(module + '/' + method + ' failed');
