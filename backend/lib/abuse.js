@@ -1,6 +1,6 @@
 import { createHmac, createHash, randomBytes } from 'node:crypto';
 import { isIP } from 'node:net';
-import { Resolver } from 'node:dns/promises';
+import { mailExchanges } from './mail-dns.js';
 import disposable from 'disposable-email-domains' with { type: 'json' };
 import wildcard from 'disposable-email-domains/wildcard.json' with { type: 'json' };
 import { admin } from './supabase.js';
@@ -41,9 +41,8 @@ export async function emailVerdict(email) {
   const domain = email?.trim().toLowerCase().split('@')[1];
   if (!domain) return 'invalid_domain';
   if (disposableDomain(domain)) return 'disposable_domain';
-  const resolver = new Resolver({ timeout: 2500, tries: 1 });
   try {
-    const records = await resolver.resolveMx(domain);
+    const records = await mailExchanges(domain);
     return records.some(r => r.exchange && r.exchange !== '.') ? 'approved' : 'no_mail_exchange';
   } catch { return 'mail_dns_unavailable'; }
 }

@@ -116,3 +116,12 @@ reference and a stage such as `account_insert`, `code_store` or
 records. SMTP configuration errors require updating the private environment
 file and restarting Passenger. The generated `~/.bingo-passenger.env` is the
 file currently loaded by Passenger.
+
+### DNS outage and SMTP
+
+The hosting provider's DNS resolver may fail for the mail hostname. SMTP
+resolves it locally first, then uses DNS over HTTPS. For the known cPanel mail
+endpoint only, a last-resort address is used while delegation is unavailable.
+TLS still verifies the configured mail hostname. Review the fallback address
+if the hosting server changes. Restore the authoritative nameservers at the
+registrar to remove this dependency and restore public DNS for the site.
