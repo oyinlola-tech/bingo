@@ -2,6 +2,10 @@ name: Deploy to cPanel
 on:
   workflow_dispatch:
     inputs:
+      meridian_deploy:
+        description: Configure and deploy the existing Bingo Meridian app
+        type: boolean
+        default: false
       inspect_only:
         description: Inspect hosting without deploying
         type: boolean
@@ -43,7 +47,7 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - name: Test and bundle
-        if: github.event_name != 'workflow_dispatch' || !inputs.inspect_only
+        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.meridian_deploy
         working-directory: backend
         env:
           BINGO_SPLIT_DEPLOY: ${{ inputs.split_deploy || inputs.selector_deploy || 'false' }}
@@ -53,7 +57,7 @@ jobs:
           npm test
           node ../deploy/build-cpanel.mjs
       - name: Upload release through cPanel HTTPS
-        if: github.event_name != 'workflow_dispatch' || !inputs.inspect_only
+        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.meridian_deploy
         env:
           BINGO_SPLIT_DEPLOY: ${{ inputs.split_deploy || inputs.selector_deploy || 'false' }}
           BINGO_SELECTOR_DEPLOY: ${{ inputs.selector_deploy || 'false' }}
@@ -61,3 +65,11 @@ jobs:
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
         run: node deploy/cpanel-api-deploy.mjs
+
+      - name: Configure and deploy existing Meridian app
+        if: github.event_name == 'workflow_dispatch' && inputs.meridian_deploy
+        env:
+          CPANEL_API_URL: ${{ secrets.CPANEL_API_URL }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
+        run: node deploy/meridian-deploy.mjs
