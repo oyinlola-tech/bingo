@@ -42,6 +42,7 @@ async function start() {
   process.env.BINGO_LOG_FILE = path.join(home, 'bingo-private-logs', 'application.jsonl');
   process.env.BINGO_ENV_FILE = target;
   process.env.BINGO_DATABASE_MODE = 'postgres';
+  process.env.HEALTH_EMAIL_TO = '__HEALTH_EMAIL_TO__';
   process.env.APP_URL = 'https://bingo.telente.site';
   await import('./releases/__RELEASE__/server.mjs');
 }

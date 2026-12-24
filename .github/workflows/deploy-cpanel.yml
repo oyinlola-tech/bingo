@@ -102,4 +102,5 @@ jobs:
           CPANEL_API_URL: ${{ secrets.CPANEL_API_URL }}
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
+          HEALTH_EMAIL_TO: ${{ secrets.HEALTH_EMAIL_TO }}
         run: node deploy/passenger-deploy.mjs
