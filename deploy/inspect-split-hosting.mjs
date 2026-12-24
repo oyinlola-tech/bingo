@@ -17,7 +17,9 @@ async function read(module, method, params = {}) {
 }
 const domains = await read('DomainInfo', 'domains_data', { format: 'list' });
 const list = Array.isArray(domains) ? domains : Object.values(domains || {});
-console.log('API domain owned:', list.some(d => (d.domain || d.servername) === 'api-bingo.oluwayemi.me'));
+const target = list.find(d => (d.domain || d.servername) === 'bingo.telente.site');
+console.log('Bingo telente domain:', JSON.stringify({ owned: !!target,
+  documentRootPresent: !!(target?.documentroot || target?.docroot || target?.document_root) }));
 const apps = await read('PassengerApps', 'list_applications');
 for (const app of Array.isArray(apps) ? apps : Object.values(apps || {})) {
   if (String(app.name || app.app_name || '').includes('bingo')) {
@@ -34,6 +36,16 @@ for (const dir of ['bingo-api', 'bingo-api/releases', 'bingo-api/tmp', 'bingo-no
     console.log('Directory', dir, files.map(f => f.file || f.name || f.filename).filter(Boolean).join(', '));
   } catch { console.log('Directory', dir, 'unavailable'); }
 }
+if (target) {
+  const dir = target.documentroot || target.docroot || target.document_root;
+  if (dir) {
+    try {
+      const data = await read('Fileman', 'list_files', { dir, show_hidden: '1' });
+      const files = Array.isArray(data) ? data : data?.files || [];
+      console.log('Bingo web root files:', files.map(f => f.file || f.name || f.filename).filter(Boolean).join(', '));
+    } catch { console.log('Bingo web root unavailable'); }
+  }
+}
 const primary = list.find(d => (d.domain || d.servername) === 'telente.site');
 const root = primary?.documentroot || primary?.docroot || primary?.document_root;
 if (root) {
@@ -45,7 +57,7 @@ if (root) {
     }));
   } catch { console.log('Primary routing unavailable'); }
 }
-for (const host of ['bingo.oluwayemi.me', 'api-bingo.oluwayemi.me', 'telente.site/bingo-api', 'telente.site/bingo-node']) {
+for (const host of ['bingo.telente.site']) {
   try {
     const response = await fetch('https://' + host + '/api/challenge', {
       redirect: 'manual', signal: AbortSignal.timeout(15000),
