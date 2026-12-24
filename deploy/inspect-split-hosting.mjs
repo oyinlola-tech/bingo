@@ -66,3 +66,23 @@ for (const host of ['bingo.telente.site']) {
     await response.body?.cancel();
   } catch { console.log(host, 'unreachable'); }
 }
+try {
+  const data = await read('Fileman', 'list_files', { dir: '/home/' + CPANEL_USER + '/.cpanel/logs', show_hidden: '1' });
+  const files = Array.isArray(data) ? data : data?.files || [];
+  const matches = files.map(f => f.file || f.name || f.filename).filter(f => typeof f === 'string' && /deploy.*bingo|bingo.*deploy/i.test(f));
+  console.log('Bingo Meridian deployment logs:', matches.length);
+  if (matches.length) {
+    const file = matches.sort().at(-1);
+    const log = await read('Fileman', 'get_file_content', { dir: '/home/' + CPANEL_USER + '/.cpanel/logs', file });
+    const content = String(log?.content || '');
+    console.log('Bingo latest deploy log indicators:', JSON.stringify({
+      staticCategory: /category: static/i.test(content),
+      provisioning: /provisioning/i.test(content),
+      buildFailure: /build failed|build error|npm ERR!/i.test(content),
+      startFailure: /startup failed|start command failed|failed to start/i.test(content),
+      databaseError: /ECONNREFUSED|ENOTFOUND|DATABASE_URL is required|PGHOST is required/i.test(content),
+      completed: /deployment successful|deployed successfully|app is running/i.test(content),
+      permissionError: /permission denied|EACCES/i.test(content),
+    }));
+  }
+} catch { console.log('Bingo Meridian deployment logs unavailable through Fileman'); }
