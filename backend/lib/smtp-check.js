@@ -9,6 +9,7 @@ export async function checkSmtp() {
     diagnostic('smtp_check_failed',{ code:'SMTP_CONFIG' });
     return;
   }
+  diagnostic('smtp_check_started');
   let transport;
   try {
     transport = nodemailer.createTransport(await smtpOptions());
