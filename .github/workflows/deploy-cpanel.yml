@@ -2,10 +2,6 @@ name: Deploy to cPanel
 on:
   workflow_dispatch:
     inputs:
-      passenger_refresh_entry:
-        description: Refresh the Bingo Passenger startup file
-        type: boolean
-        default: false
       passenger_route_fix:
         description: Repair the Bingo subdomain Passenger routing
         type: boolean
@@ -46,18 +42,6 @@ jobs:
         run: |
           echo "Passenger deployment cannot be combined with other modes."
           exit 1
-      - name: Bundle PostgreSQL capability probe
-        if: github.event_name == 'workflow_dispatch' && inputs.passenger_refresh_entry
-        run: |
-          npm ci --prefix backend
-          node deploy/build-passenger-probe.mjs
-      - name: Refresh Bingo Passenger startup
-        if: github.event_name == 'workflow_dispatch' && inputs.passenger_refresh_entry
-        env:
-          CPANEL_API_URL: ${{ secrets.CPANEL_API_URL }}
-          CPANEL_USER: ${{ secrets.CPANEL_USER }}
-          CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
-        run: node deploy/passenger-refresh-entry.mjs
       - name: Repair Bingo Passenger routing
         if: github.event_name == 'workflow_dispatch' && inputs.passenger_route_fix
         env:
@@ -65,13 +49,6 @@ jobs:
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
         run: node deploy/passenger-route-fix.mjs
-      - name: Inspect split hosting
-        if: false
-        env:
-          CPANEL_API_URL: ${{ secrets.CPANEL_API_URL }}
-          CPANEL_USER: ${{ secrets.CPANEL_USER }}
-          CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
-        run: node deploy/inspect-split-hosting.mjs
       - name: Inspect Passenger routing
         if: github.event_name == 'workflow_dispatch' && inputs.inspect_only
         env:
@@ -79,14 +56,17 @@ jobs:
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
         run: node deploy/inspect-passenger.mjs
+      - name: Check public Passenger health
+        if: github.event_name == 'workflow_dispatch' && inputs.inspect_only
+        run: node deploy/check-passenger-health.mjs
       - uses: actions/setup-node@v4
-        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.passenger_route_fix && !inputs.passenger_refresh_entry
+        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.passenger_route_fix
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - name: Test and bundle
-        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.passenger_route_fix && !inputs.passenger_refresh_entry
+        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.passenger_route_fix
         working-directory: backend
         env:
           BINGO_SPLIT_DEPLOY: ${{ inputs.split_deploy || inputs.selector_deploy || 'false' }}
@@ -96,7 +76,7 @@ jobs:
           npm test
           node ../deploy/build-cpanel.mjs
       - name: Upload release through cPanel HTTPS
-        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.passenger_deploy && !inputs.passenger_route_fix && !inputs.passenger_refresh_entry
+        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.passenger_deploy && !inputs.passenger_route_fix
         env:
           BINGO_SPLIT_DEPLOY: ${{ inputs.split_deploy || inputs.selector_deploy || 'false' }}
           BINGO_SELECTOR_DEPLOY: ${{ inputs.selector_deploy || 'false' }}

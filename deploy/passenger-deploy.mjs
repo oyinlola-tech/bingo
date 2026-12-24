@@ -1,4 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
+import { checkHealth } from './check-passenger-health.mjs';
 
 const { CPANEL_API_URL, CPANEL_USER, CPANEL_TOKEN, GITHUB_SHA, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT } = process.env;
 if (!CPANEL_API_URL || !CPANEL_TOKEN || !/^[a-zA-Z0-9_]+$/.test(CPANEL_USER || '') ||
@@ -81,17 +82,4 @@ if (!existing) {
 }
 await upload(app + '/tmp', [['restart.txt', String(Date.now())]], true);
 console.log('Published Passenger release ' + release);
-let healthy = false;
-for (let attempt = 0; attempt < 12; attempt++) {
-  try {
-    const response = await fetch('https://' + domain + '/api/challenge', {
-      redirect: 'manual', signal: AbortSignal.timeout(15000),
-    });
-    healthy = response.status === 200 && (response.headers.get('content-type') || '').includes('application/json');
-    console.log('Health check HTTP', response.status);
-    await response.body?.cancel();
-    if (healthy) break;
-  } catch (error) { console.log('Health check network error', error.cause?.code || error.name); }
-  await new Promise(resolve => setTimeout(resolve, 10000));
-}
-if (!healthy) throw new Error('Release uploaded but HTTPS health check failed');
+await checkHealth();

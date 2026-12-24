@@ -44,11 +44,10 @@ async function start() {
   process.env.APP_URL = 'https://bingo.telente.site';
   await import('./releases/__RELEASE__/server.mjs');
 }
-start().catch(async error => {
+start().catch(error => {
   // Avoid logging connection strings or credentials from dependency errors.
   const missingFunction = /function ([a-zA-Z0-9_.]+)\(/.exec(error.message || '')?.[1];
   console.error('Bingo startup failed:', error.code || error.name,
     missingFunction ? 'missing function ' + missingFunction : '');
-  try { await import('./probe.mjs'); } catch { /* Diagnostics are optional. */ }
   process.exitCode = 1;
 });
