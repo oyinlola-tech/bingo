@@ -61,7 +61,7 @@ func _ready() -> void:
 func _scroll_center(center: CenterContainer, content: Control, full_rect: bool) -> void:
 	var parent := center.get_parent()
 	var index := center.get_index()
-	var scroll := ScrollContainer.new()
+	var scroll := preload("res://scripts/touch_scroll.gd").new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.scroll_deadzone = 10
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

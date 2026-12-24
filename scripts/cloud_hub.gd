@@ -109,7 +109,7 @@ func _build(title: String) -> void:
 	var portrait := size.y > size.x
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		margin.add_theme_constant_override(side, 10 if portrait else 18)
-	var scroll := ScrollContainer.new()
+	var scroll := preload("res://scripts/touch_scroll.gd").new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.scroll_deadzone = 10
 	page_scroll = scroll
