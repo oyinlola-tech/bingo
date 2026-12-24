@@ -32,6 +32,8 @@ const current = await read('Fileman','get_file_content',{dir:app,file:'app.js'})
 const release = /\.\/releases\/([a-f0-9]{40}-\d+-\d+)\/server\.mjs/.exec(current.content || '')?.[1];
 if (!release) throw new Error('Cannot identify current release');
 const entry = (await readFile(new URL('./passenger-entry.cjs',import.meta.url),'utf8')).replace('__RELEASE__',release);
+const probe = await readFile(new URL('./.passenger-probe.mjs',import.meta.url));
+await upload(app,'probe.mjs',probe);
 await upload(app,'app.js',entry);
 await upload(app + '/tmp','restart.txt',String(Date.now()));
 console.log('Refreshed Passenger startup diagnostics');

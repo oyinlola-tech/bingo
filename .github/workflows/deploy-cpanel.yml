@@ -46,6 +46,11 @@ jobs:
         run: |
           echo "Passenger deployment cannot be combined with other modes."
           exit 1
+      - name: Bundle PostgreSQL capability probe
+        if: github.event_name == 'workflow_dispatch' && inputs.passenger_refresh_entry
+        run: |
+          npm ci --prefix backend
+          node --input-type=module -e "import {build} from './backend/node_modules/esbuild/lib/main.js'; await build({entryPoints:['backend/scripts/passenger-probe.js'],outfile:'deploy/.passenger-probe.mjs',bundle:true,platform:'node',format:'esm',target:'node22',banner:{js:'import {createRequire} from "node:module"; const require=createRequire(import.meta.url);'}})"
       - name: Refresh Bingo Passenger startup
         if: github.event_name == 'workflow_dispatch' && inputs.passenger_refresh_entry
         env:
