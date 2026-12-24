@@ -43,7 +43,7 @@ for (const dir of [root, '/home/' + CPANEL_USER + '/bingo-passenger'].filter(Boo
         permission: /EACCES|permission denied/i.test(content),
         database: /ECONNREFUSED|password authentication failed|database .* does not exist/i.test(content),
         syntax: /SyntaxError|Unexpected token/.test(content),
-        startup: /Bingo startup failed/.test(content), startupReason: /Bingo startup failed: ([A-Za-z0-9_]+)/.exec(content)?.[1] }));
+        startup: /Bingo startup failed/.test(content), startupReason: /Bingo startup failed: ([A-Za-z0-9_]+)/.exec(content)?.[1], missingFunctions:[...new Set(content.match(/missing function [a-zA-Z0-9_.]+/g) || [])] }));
     }
   } catch { console.log('Directory inspection unavailable', dir); }
 }
