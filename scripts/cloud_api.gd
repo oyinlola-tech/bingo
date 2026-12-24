@@ -71,7 +71,7 @@ func request_api(action: String, fields: Dictionary = {}) -> Dictionary:
 			return {"error": "Security check cancelled or unavailable."}
 	var http := HTTPRequest.new()
 	add_child(http)
-	http.timeout = 20
+	http.timeout = 60 if action in ["register", "resend", "forgot"] else 20
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	if not OS.has_feature("web"):
 		headers.append("Origin: " + origin())
