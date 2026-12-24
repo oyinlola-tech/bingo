@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { Resend } from 'resend';
 import { createHash } from 'node:crypto';
+import { smtpOptions } from './smtp-options.js';
 
 // SMTP is preferred on cPanel. Keep Resend available during the hosting transition.
 export async function sendTransactional(message, idempotencyKey) {
@@ -10,11 +11,7 @@ export async function sendTransactional(message, idempotencyKey) {
     const port = Number(process.env.SMTP_PORT || 465);
     if (![465,587].includes(port) || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD)
       throw Object.assign(new Error('SMTP configuration is incomplete'),{ code:'SMTP_CONFIG' });
-    const transport = nodemailer.createTransport({
-      host:process.env.SMTP_HOST, port, secure:port === 465, requireTLS:port === 587,
-      auth:{ user:process.env.SMTP_USER, pass:process.env.SMTP_PASSWORD },
-      tls:{ minVersion:'TLSv1.2' }, connectionTimeout:10000, socketTimeout:20000
-    });
+    const transport = nodemailer.createTransport(await smtpOptions());
     try {
       const result = await transport.sendMail({
         ...message,

@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { smtpOptions } from './smtp-options.js';
 import { diagnostic, diagnosticCode } from './diagnostics.js';
 
 export async function checkSmtp() {
@@ -8,15 +9,12 @@ export async function checkSmtp() {
     diagnostic('smtp_check_failed',{ code:'SMTP_CONFIG' });
     return;
   }
-  const transport = nodemailer.createTransport({
-    host:process.env.SMTP_HOST, port, secure:port === 465, requireTLS:port === 587,
-    auth:{ user:process.env.SMTP_USER, pass:process.env.SMTP_PASSWORD },
-    tls:{ minVersion:'TLSv1.2' }, connectionTimeout:10000, socketTimeout:20000
-  });
+  let transport;
   try {
+    transport = nodemailer.createTransport(await smtpOptions());
     await transport.verify();
     diagnostic('smtp_check_ok');
   } catch (error) {
     diagnostic('smtp_check_failed',{ code:diagnosticCode(error) });
-  } finally { transport.close(); }
+  } finally { transport?.close(); }
 }
