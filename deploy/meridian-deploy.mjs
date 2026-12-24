@@ -36,8 +36,8 @@ const source = app.source || {};
 if (!String(source.url || '').includes('oyinlola-tech/bingo') ||
     (source.branch && source.branch !== 'main'))
   throw new Error('Bingo source must be the GitHub repository on main');
-if (app.deployed || app.status !== 'created' || Object.keys(app.env || {}).length)
-  throw new Error('Refusing to replace an already deployed or configured application');
+if (app.deployed || app.status !== 'created' || Object.keys(app.env || {}).length || app.db)
+  throw new Error('Refusing to replace an already configured application');
 
 const file = await call('Fileman', 'get_file_content', { dir: '/home/' + CPANEL_USER, file: '.bingo.env' });
 const privateEnv = parseEnv(String(file?.content || ''));
@@ -48,11 +48,16 @@ for (const key of ['DATABASE_URL','SMTP_HOST','SMTP_USER','SMTP_PASSWORD','EMAIL
   if (!env[key]) throw new Error('Private configuration missing ' + key);
 const db = new URL(env.DATABASE_URL);
 if (!['postgres:', 'postgresql:'].includes(db.protocol) ||
-    ['localhost','127.0.0.1','[::1]'].includes(db.hostname))
-  throw new Error('A reachable PostgreSQL URL is required inside the container');
-db.searchParams.delete('uselibpqcompat');
-db.searchParams.set('sslmode','verify-full');
-env.DATABASE_URL = db.toString();
+    !['localhost','127.0.0.1','[::1]'].includes(db.hostname))
+  throw new Error('Expected the existing local cPanel PostgreSQL database');
+const dbName = decodeURIComponent(db.pathname.slice(1));
+if (!dbName || !dbName.startsWith(CPANEL_USER + '_') || !/^[a-zA-Z0-9_]+$/.test(dbName))
+  throw new Error('Unexpected cPanel database name');
+const databases = await call('Postgresql','list_databases');
+if (!JSON.stringify(databases).includes(JSON.stringify(dbName)))
+  throw new Error('The configured database is not owned by this cPanel account');
+// Meridian injects its own DATABASE_URL and DB_* values after linking.
+delete env.DATABASE_URL;
 env.APP_URL = 'https://bingo.telente.site';
 env.BINGO_DATABASE_MODE = 'postgres';
 env.CORS_ALLOWED_ORIGINS = '';
@@ -66,10 +71,11 @@ if (Buffer.from(env.SESSION_SECRET,'base64').length !== 32 ||
 await call('WebApp','configure', {
   name:'bingo', runtime_tag:'22', package_manager:'npm', mode:'production',
   build_command:'npm run build', startup_command:'npm start', output_dir:'',
+  db:'link', db_engine:'postgresql', db_name:dbName,
   env:JSON.stringify(env),
 }, true);
-console.log('Bingo environment configured; deploying existing application');
-await call('WebApp','deploy',{ name:'bingo' });
+console.log('Bingo environment configured and existing database linked');
+await call('WebApp','redeploy',{ name:'bingo' });
 for (let i = 0; i < 60; i++) {
   await new Promise(resolve => setTimeout(resolve,10000));
   const current = await appState();
