@@ -47,3 +47,17 @@ if (envFile) {
     expectedSmtpHost:env.SMTP_HOST === 'mail.telente.site'
   }));
 }
+
+const sourceFile = await privateFile(home,'.bingo.env');
+if (sourceFile && envFile) {
+  const { parseEnv } = await import('node:util');
+  const source = parseEnv(sourceFile);
+  const active = parseEnv(envFile);
+  console.log('SMTP configuration comparison',JSON.stringify({
+    sourcePasswordPresent:!!source.SMTP_PASSWORD,
+    activePasswordMatches:!!source.SMTP_PASSWORD && source.SMTP_PASSWORD === active.SMTP_PASSWORD,
+    hostMatches:source.SMTP_HOST === active.SMTP_HOST,
+    userMatches:source.SMTP_USER === active.SMTP_USER,
+    portMatches:source.SMTP_PORT === active.SMTP_PORT
+  }));
+}
