@@ -71,6 +71,7 @@ text = "Sound: ON"
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+scroll_deadzone = 8
 
 [node name="MainCenter" type="CenterContainer" parent="HUDLayer/SafeMargin/RootVBox/MainScroll"]
 layout_mode = 2

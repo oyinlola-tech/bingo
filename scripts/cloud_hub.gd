@@ -50,7 +50,15 @@ func _ready() -> void:
 	if signed_in and bool(result.get("recovery", false)):
 		_show_password("reset")
 	elif signed_in:
-		_home()
+		if CloudApi.destination.is_empty():
+			_play()
+		else:
+			_home()
+	elif int(result.get("status", 0)) != 401:
+		_build("Connection unavailable")
+		_label("We could not restore your session. Please retry.")
+		_button("Retry", func(): get_tree().reload_current_scene(), true)
+		_button("Back to title", _title)
 	else:
 		_auth("login")
 		if CloudApi.query_value("flow") == "invalid":
@@ -74,7 +82,7 @@ func _verification() -> void:
 		if bool(result.get("recovery", false)):
 			_show_password("reset")
 		else:
-			_home()
+			_play()
 			_message("Email verified.")
 	, true)
 	_button("Back to sign in", _auth.bind("login"))
@@ -228,7 +236,7 @@ func _submit_auth(mode: String) -> void:
 			_message(session.error)
 			return
 		signed_in = true
-		_home()
+		_play()
 
 func _code_entry(purpose: String, address: String) -> void:
 	_build("Verify email" if purpose == "signup" else "Reset password")
@@ -299,6 +307,23 @@ func _show_password(mode: String) -> void:
 			_message("Password changed.")
 	, true)
 	_button("Back", _home)
+
+func _play() -> void:
+	_build("Play online")
+	_label("Invite a friend to a private room, or join with their code.")
+	if _valid_code(pending_code):
+		_button("Join invited room", _join_pending, true)
+	_button("Create invitation", _create, true)
+	_button("Join with code", _join)
+	if not NetworkManager.room_id.is_empty():
+		_button("Resume current room", _resume_active)
+	elif FileAccess.file_exists("user://active_room.txt"):
+		_button("Resume last room", _resume)
+	_button("Profile & settings", _profile)
+	_button("Global leaderboard", _leaderboard.bind(0))
+	_button("Game history", _history.bind(0))
+	_button("Sign out", _logout)
+	_button("Back to title", _title)
 
 func _home() -> void:
 	if CloudApi.destination == "profile":
