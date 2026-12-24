@@ -50,7 +50,7 @@ jobs:
           CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
         run: node deploy/passenger-route-fix.mjs
       - name: Inspect split hosting
-        if: github.event_name == 'workflow_dispatch' && inputs.inspect_only
+        if: false
         env:
           CPANEL_API_URL: ${{ secrets.CPANEL_API_URL }}
           CPANEL_USER: ${{ secrets.CPANEL_USER }}

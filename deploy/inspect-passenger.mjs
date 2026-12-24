@@ -47,6 +47,22 @@ for (const dir of [root, '/home/' + CPANEL_USER + '/bingo-passenger'].filter(Boo
     }
   } catch { console.log('Directory inspection unavailable', dir); }
 }
+const appRoot = '/home/' + CPANEL_USER + '/bingo-passenger';
+try {
+  const logs = list(await read('Fileman','list_files',{ dir:appRoot + '/logs', show_hidden:'1' }));
+  console.log('Log files', JSON.stringify(logs.map(name)));
+  for (const file of logs.map(name).filter(f => /^[a-zA-Z0-9_.-]+\.(log|txt)$/.test(f)).slice(0,5)) {
+    const data = await read('Fileman','get_file_content',{ dir:appRoot + '/logs', file });
+    const content = String(data.content || '');
+    console.log('Log indicators', JSON.stringify({ file, bytes:content.length,
+      nodeVersion:/Node\.js v[\d.]+/.exec(content)?.[0],
+      codes:[...new Set(content.match(/ECONNREFUSED|ETIMEDOUT|EACCES|ENOENT|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|SyntaxError|TypeError|Error|FATAL|28P01|42P01|Bingo startup failed|Passenger|permission denied|password authentication failed|Node.js 22/g) || [])] }));
+  }
+} catch { console.log('Passenger logs unavailable'); }
+try {
+  const files = list(await read('Fileman','list_files',{ dir:'/home/' + CPANEL_USER, show_hidden:'1' }));
+  console.log('Private configuration present', files.some(f => name(f) === '.bingo-passenger.env'));
+} catch { console.log('Private configuration metadata unavailable'); }
 for (const path of ['/', '/api/challenge']) {
   try {
     const r = await fetch('https://bingo.telente.site' + path,{ redirect:'manual', signal:AbortSignal.timeout(15000) });
