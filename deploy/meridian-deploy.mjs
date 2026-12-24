@@ -57,14 +57,18 @@ async function appState() {
 }
 
 const app = await appState();
+const resume = app?.status === 'errored' && !!app.env?.DB_HOST &&
+  app.env.DB_HOST === '/var/run/postgresql' && !!app.env.DB_PASSWORD &&
+  !!app.env.SESSION_SECRET && !!app.env.ABUSE_HASH_SECRET;
 if (app) {
   const source = app.source || {};
   if (!String(source.url || '').includes('oyinlola-tech/bingo') ||
       (source.branch && source.branch !== 'main'))
     throw new Error('Bingo source must be the GitHub repository on main');
-  if (app.deployed || app.status !== 'created' || Object.keys(app.env || {}).length || app.db)
+  if (!resume && (app.deployed || app.status !== 'created' || Object.keys(app.env || {}).length || app.db))
     throw new Error('Refusing to replace an already configured application');
 }
+if (!resume) {
 const file = await call('Fileman', 'get_file_content', { dir: '/home/' + CPANEL_USER, file: '.bingo.env' });
 const privateEnv = parseEnv(String(file?.content || ''));
 const keys = ['DATABASE_URL','SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','EMAIL_FROM',
@@ -113,7 +117,13 @@ await call('WebApp','configure', {
   env:JSON.stringify(env),
 }, true);
 console.log('Bingo environment configured with existing database credentials');
-await call('WebApp','deploy',{ name:'bingo' });
+}
+if (resume) {
+  console.log('Retrying existing Bingo deployment without changing configuration');
+  await call('WebApp','redeploy',{ name:'bingo' });
+} else {
+  await call('WebApp','deploy',{ name:'bingo' });
+}
 for (let i = 0; i < 60; i++) {
   await new Promise(resolve => setTimeout(resolve,10000));
   const current = await appState();
