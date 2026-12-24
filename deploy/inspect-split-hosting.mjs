@@ -178,8 +178,12 @@ try {
     'ECONNREFUSED','ETIMEDOUT','ERR_MODULE_NOT_FOUND','EBADENGINE','npm error','npm ERR!',
     'package-lock','npm ci','npm install','npm run build','node_modules','permission denied',
     'unsupported engine','build failed','build error','Cannot find module','Killed','out of memory',
-    'exit code','not found','podman','container','esbuild','lockfile','ENOTDIR'];
+    'exit code','not found','podman','container','esbuild','lockfile','ENOTDIR','manifest','pull','denied','authentication','rate limit',
+    'toomanyrequests','no space','storage','cgroup','overlay','network','tls','certificate',
+    'image','registry','timeout','failed','permission','mount','invalid','exec','not supported',
+    'connection refused','unauthorized','short-name','architecture','platform'];
   console.log('Bingo deploy log detail flags:', JSON.stringify({
-    bytes:text.length, matches:flags.filter(flag => text.toLowerCase().includes(flag.toLowerCase()))
+    bytes:text.length, matches:flags.filter(flag => text.toLowerCase().includes(flag.toLowerCase())),
+    exitCodes:[...text.matchAll(/exit code[: ]+(\d+)/gi)].map(match => Number(match[1]))
   }));
 } catch { console.log('Bingo deploy log detail unavailable'); }
