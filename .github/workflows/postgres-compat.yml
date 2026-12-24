@@ -29,3 +29,6 @@ jobs:
       - run: npm test --prefix backend
         env:
           BINGO_TEST_POSTGRES_URL: postgresql://postgres:local-test-only@127.0.0.1:5432/bingo_test
+      - run: node deploy/build-cpanel.mjs && node deploy/smoke-cpanel.mjs
+        env:
+          BINGO_TEST_POSTGRES_URL: postgresql://postgres:local-test-only@127.0.0.1:5432/bingo_test
