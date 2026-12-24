@@ -150,3 +150,19 @@ try {
   const available = await read('WebApp','get_available');
   console.log('WebApp capability fields:', JSON.stringify(Object.keys(available || {})));
 } catch { console.log('Database capability inspection unavailable'); }
+for (const type of ['build','app']) {
+  try {
+    const data = await read('WebApp','fetch_logs',{ name:'bingo', log_type:type, lines:'150' });
+    const lines = Array.isArray(data?.lines) ? data.lines : [];
+    const text = lines.join('\n');
+    const flags = ['EUSAGE','ENOENT','EACCES','ENOMEM','ENOSPC','EAI_AGAIN','ENOTFOUND',
+      'ECONNREFUSED','ETIMEDOUT','ERR_MODULE_NOT_FOUND','ERR_INVALID_ARG_TYPE',
+      'DATABASE_URL is required','PGHOST is required','DB_NAME is required','socket',
+      'package-lock','npm ci','npm error','npm ERR!','permission denied',
+      'unsupported engine','EBADENGINE','requires_build','build failed','Cannot find module',
+      'migration','does not exist','SSL','certificate','Killed'];
+    console.log('Bingo ' + type + ' log indicators:', JSON.stringify({
+      lines:lines.length, matches:flags.filter(flag => text.toLowerCase().includes(flag.toLowerCase()))
+    }));
+  } catch { console.log('Bingo ' + type + ' logs unavailable'); }
+}
