@@ -22,11 +22,30 @@ const apps = await read('PassengerApps', 'list_applications');
 for (const app of Array.isArray(apps) ? apps : Object.values(apps || {})) {
   if (String(app.name || app.app_name || '').includes('bingo')) {
     console.log('Bingo application:', JSON.stringify({
-      name: app.name || app.app_name, domain: app.domain, path: app.path, enabled: app.enabled,
+      name: app.name || app.app_name, domain: app.domain, path: app.path,
+      base_uri: app.base_uri, enabled: app.enabled,
     }));
   }
 }
-for (const host of ['bingo.oluwayemi.me', 'api-bingo.oluwayemi.me']) {
+for (const dir of ['bingo-api', 'bingo-api/releases', 'bingo-api/tmp']) {
+  try {
+    const entries = await read('Fileman', 'list_files', { dir: '/home/' + CPANEL_USER + '/' + dir });
+    const files = Array.isArray(entries) ? entries : entries?.files || [];
+    console.log('Directory', dir, files.map(f => f.file || f.name || f.filename).filter(Boolean).join(', '));
+  } catch { console.log('Directory', dir, 'unavailable'); }
+}
+const primary = list.find(d => (d.domain || d.servername) === 'telente.site');
+const root = primary?.documentroot || primary?.docroot || primary?.document_root;
+if (root) {
+  try {
+    const data = await read('Fileman', 'get_file_content', { dir: root, file: '.htaccess' });
+    console.log('Primary routing:', JSON.stringify({
+      hasBingo: String(data?.content || '').includes('bingo-api'),
+      hasPassenger: String(data?.content || '').includes('Passenger'),
+    }));
+  } catch { console.log('Primary routing unavailable'); }
+}
+for (const host of ['bingo.oluwayemi.me', 'api-bingo.oluwayemi.me', 'telente.site/bingo-api']) {
   try {
     const response = await fetch('https://' + host + '/api/challenge', {
       redirect: 'manual', signal: AbortSignal.timeout(15000),
