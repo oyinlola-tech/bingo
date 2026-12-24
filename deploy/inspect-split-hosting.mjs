@@ -219,3 +219,17 @@ try {
     ).join('').slice(0,350)).slice(-10);
   console.log('Sanitized provisioning log:', JSON.stringify(lines));
 } catch { console.log('Sanitized provisioning log unavailable'); }
+try {
+  const dir = '/home/' + CPANEL_USER + '/.cpanel/logs';
+  const data = await read('Fileman','list_files',{ dir, show_hidden:'1' });
+  const files = Array.isArray(data) ? data : data?.files || [];
+  const names = files.map(f => f.file || f.name || f.filename)
+    .filter(f => typeof f === 'string' && /deploy.*bingo|bingo.*deploy/i.test(f)).sort();
+  const file = await read('Fileman','get_file_content',{ dir, file:names.at(-1) });
+  const text = String(file?.content || '').toLowerCase();
+  const terms = ['user.max_user_namespaces','kernel.unprivileged_userns_clone',
+    'user namespaces','user namespace','userns','is 0','subuid','subgid',
+    'rootless','podman','cloudlinux','disabled','not enabled','cannot create',
+    'operation not permitted'];
+  console.log('Podman host indicators:', JSON.stringify(terms.filter(t => text.includes(t))));
+} catch { console.log('Podman host indicators unavailable'); }
