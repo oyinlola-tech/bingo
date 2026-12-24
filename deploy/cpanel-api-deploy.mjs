@@ -13,10 +13,12 @@ if (origin.protocol !== 'https:' || origin.username || origin.password ||
   throw new Error('CPANEL_API_URL must be an HTTPS origin');
 }
 const split = process.env.BINGO_SPLIT_DEPLOY === 'true';
-const appName = split ? 'bingo-api' : 'bingo';
+const selector = process.env.BINGO_SELECTOR_DEPLOY === 'true';
+if (selector && !split) throw new Error('Selector deployment requires split mode');
+const appName = selector ? 'bingo-node' : split ? 'bingo-api' : 'bingo';
 const domain = split ? 'telente.site' : 'bingo.oluwayemi.me';
-const baseUri = split ? '/bingo-api' : '/';
-const app = '/home/' + CPANEL_USER + (split ? '/bingo-api' : '/bingo-app');
+const baseUri = selector ? '/bingo-node' : split ? '/bingo-api' : '/';
+const app = '/home/' + CPANEL_USER + (selector ? '/bingo-node' : split ? '/bingo-api' : '/bingo-app');
 const release = GITHUB_SHA + '-' + GITHUB_RUN_ID + '-' + GITHUB_RUN_ATTEMPT;
 const build = new URL('./.cpanel-build/', import.meta.url);
 
@@ -175,7 +177,12 @@ async function reportHostingState(application) {
 }
 
 // Upload an isolated release before switching the startup files.
-if (split) {
+if (selector) {
+  // CloudLinux Selector must create this environment in its UI first.
+  const entries = records(await uapi('Fileman', 'list_files', { dir: app, show_hidden: '1' }));
+  if (!entries.some(item => String(field(item, ['file','filename','name','basename'])).split('/').pop() === 'app.js'))
+    throw new Error('Create the bingo-node Node.js Selector application with startup file app.js first');
+} else if (split) {
   // Check the route before uploading or changing anything.
   const apps = await uapi('PassengerApps', 'list_applications');
   const list = Array.isArray(apps) ? apps : Object.values(apps || {});
@@ -184,7 +191,7 @@ if (split) {
 }
 await uploadDirectory(build, app + '/releases/' + release);
 const init = 'import("node:os").then(({homedir}) => { process.env.BINGO_ENV_FILE ||= homedir() + "/.bingo.env"; process.env.BINGO_DATABASE_MODE ||= "postgres"; ' +
-  (split ? 'process.env.BINGO_BASE_PATH = "/bingo-api"; ' : '') + 'return import("./releases/' + release + '/';
+  (split ? 'process.env.BINGO_BASE_PATH = "' + baseUri + '"; ' : '') + 'return import("./releases/' + release + '/';
 await upload(app, [
   ['app.js', init + 'server.mjs"); }).catch(error => { console.error("Startup failed", error); process.exitCode = 1; });\n'],
   ['mail-cron.mjs', init + 'mail-cron.mjs"); }).catch(error => { console.error("Mail job failed", error); process.exitCode = 1; });\n'],
@@ -192,12 +199,18 @@ await upload(app, [
   ['bootstrap-secrets.mjs', init + 'bootstrap-secrets.mjs"); }).catch(error => { console.error("Configuration failed", error); process.exitCode = 1; });\n'],
 ]);
 await upload(app + '/tmp', [['restart.txt', String(Date.now())]]);
-const application = await ensurePassengerApp();
-console.log('Published release ' + release + ' and verified the Passenger app registration');
+const application = selector ? null : await ensurePassengerApp();
+console.log('Published release ' + release + (selector ? ' to the existing Node.js Selector directory' :
+  ' and verified the Passenger app registration'));
 if (split) {
-  const response = await fetch('https://telente.site/bingo-api/api/challenge', {
-    redirect: 'manual', signal: AbortSignal.timeout(30000),
-  });
-  console.log('Split API challenge HTTP:', response.status, response.headers.get('content-type'));
-  await response.body?.cancel();
+  try {
+    const response = await fetch('https://telente.site' + baseUri + '/api/challenge', {
+      redirect: 'manual', signal: AbortSignal.timeout(30000),
+    });
+    console.log('Split API challenge HTTP:', response.status, response.headers.get('content-type'));
+    await response.body?.cancel();
+    if (response.status !== 200) throw new Error('Split API health check did not return 200');
+  } catch (error) {
+    throw new Error('Release uploaded but API health check failed: ' + (error.cause?.code || error.message));
+  }
 } else await reportHostingState(application);
