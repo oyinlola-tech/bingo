@@ -1,5 +1,6 @@
 import { access } from 'node:fs/promises';
 import { constants } from 'node:fs';
+import { execFile } from 'node:child_process';
 import nodemailer from 'nodemailer';
 import { diagnostic } from './diagnostics.js';
 
@@ -11,9 +12,16 @@ export async function localMailAvailable() {
 }
 export async function sendLocalMail(message) {
   if (!await localMailAvailable()) throw Object.assign(new Error('Local mail unavailable'),{ code:'MAIL_LOCAL_UNAVAILABLE' });
-  const transport = nodemailer.createTransport({ sendmail:true,path:'/usr/sbin/sendmail',newline:'unix' });
-  try {
-    await transport.sendMail(message);
-    diagnostic('local_mail_submitted');
-  } finally { transport.close(); }
+  const sender = process.env.SMTP_USER;
+  const renderer = nodemailer.createTransport({ streamTransport:true,buffer:true,newline:'unix' });
+  const { message:body } = await renderer.sendMail(message);
+  await new Promise((resolve,reject) => {
+    const child = execFile('/usr/sbin/sendmail',['-i','-t','-f',sender],{ timeout:8000,maxBuffer:65536 },error => {
+      if (error) reject(Object.assign(new Error('Local mail submission failed'),{ code:'MAIL_LOCAL_FAILED' }));
+      else resolve();
+    });
+    child.stdin.on('error',() => {});
+    child.stdin.end(body);
+  });
+  diagnostic('local_mail_submitted');
 }

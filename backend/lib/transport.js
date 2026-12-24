@@ -16,14 +16,13 @@ export async function sendTransactional(message, idempotencyKey) {
       ...message,
       ...(idempotencyKey ? { messageId:'<' + createHash('sha256').update(idempotencyKey).digest('hex') + '@bingo-mail>' } : {})
     };
-    let transport;
-    try { transport = await openSmtpTransport(); }
-    catch (error) {
-      diagnostic('smtp_connection_failed',{ code:diagnosticCode(error) });
-      if (!await localMailAvailable()) throw error;
-      await sendLocalMail(payload);
-      return;
+    // Prefer the hosting provider's local MTA for its own mailbox.
+    // This avoids opening a second SMTP connection for each verification code.
+    if (await localMailAvailable()) {
+      try { await sendLocalMail(payload); return; }
+      catch (error) { diagnostic('local_mail_failed',{ code:diagnosticCode(error) }); }
     }
+    const transport = await openSmtpTransport();
     try {
       const result = await transport.sendMail(payload);
       if (!result.accepted?.length) throw Object.assign(new Error('SMTP rejected recipient'),{ code:'SMTP_REJECTED' });
