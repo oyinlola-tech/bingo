@@ -136,3 +136,17 @@ try {
     hasDatabaseUrl: !!values.DATABASE_URL
   }));
 } catch { console.log('Private config readiness: unavailable'); }
+try {
+  const file = await read('Fileman','get_file_content',{ dir:'/home/' + CPANEL_USER, file:'.bingo.env' });
+  const { parseEnv } = await import('node:util');
+  const url = new URL(parseEnv(file.content).DATABASE_URL);
+  const name = decodeURIComponent(url.pathname.slice(1));
+  const data = await read('Postgresql','list_databases');
+  const entries = Array.isArray(data) ? data : Object.values(data || {});
+  console.log('PostgreSQL database match shape:', JSON.stringify({
+    count:entries.length, fieldMatches:entries.map(entry => typeof entry === 'object' && entry ?
+      Object.keys(entry).filter(key => entry[key] === name) : entry === name ? ['value'] : [])
+  }));
+  const available = await read('WebApp','get_available');
+  console.log('WebApp capability fields:', JSON.stringify(Object.keys(available || {})));
+} catch { console.log('Database capability inspection unavailable'); }
