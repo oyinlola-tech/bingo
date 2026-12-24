@@ -40,7 +40,6 @@ async function upload(dir, files) {
 }
 
 async function uploadDirectory(source, destination) {
-  await ensureDirectory(destination);
   const entries = await readdir(source, { withFileTypes: true });
   for (const entry of entries) {
     const child = new URL(entry.name + (entry.isDirectory() ? '/' : ''), source);
@@ -50,18 +49,6 @@ async function uploadDirectory(source, destination) {
   }
 }
 
-async function ensureDirectory(destination) {
-  const home = '/home/' + CPANEL_USER;
-  if (destination === home) return;
-  if (!destination.startsWith(home + '/')) throw new Error('Directory outside account home');
-  const slash = destination.lastIndexOf('/');
-  const parent = destination.slice(0, slash);
-  const name = destination.slice(slash + 1);
-  await ensureDirectory(parent);
-  const entries = records(await uapi('Fileman', 'list_files', { dir: parent, show_hidden: '1' }));
-  if (!entries.some(item => String(field(item, ['file','filename','name','basename'])).split('/').pop() === name))
-    await uapi('Fileman', 'mkdir', { path: parent, name, permissions: '0755' });
-}
 
 async function uapi(module, fn, parameters = {}) {
   const url = new URL('/execute/' + module + '/' + fn, origin);
@@ -204,7 +191,6 @@ await upload(app, [
   ['import-supabase.mjs', init + 'import-supabase.mjs"); }).catch(error => { console.error("Import failed", error); process.exitCode = 1; });\n'],
   ['bootstrap-secrets.mjs', init + 'bootstrap-secrets.mjs"); }).catch(error => { console.error("Configuration failed", error); process.exitCode = 1; });\n'],
 ]);
-await ensureDirectory(app + '/tmp');
 await upload(app + '/tmp', [['restart.txt', String(Date.now())]]);
 const application = await ensurePassengerApp();
 console.log('Published release ' + release + ' and verified the Passenger app registration');
