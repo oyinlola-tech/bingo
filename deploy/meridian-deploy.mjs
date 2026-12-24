@@ -51,19 +51,20 @@ async function appState() {
   const data = await call('WebApp', 'list');
   const apps = Array.isArray(data) ? data : data?.apps || data?.applications || Object.values(data || {});
   const app = apps.find(a => a?.name === 'bingo');
-  if (!app || app.domain !== 'bingo.telente.site' || app.category !== 'server' || app.runtime !== 'nodejs')
-    throw new Error('Expected the existing Bingo Node.js server application');
-  return app;
+  if (app && (app.domain !== 'bingo.telente.site' || app.category !== 'server' || app.runtime !== 'nodejs'))
+    throw new Error('Existing Bingo application has unexpected settings');
+  return app || null;
 }
 
 const app = await appState();
-const source = app.source || {};
-if (!String(source.url || '').includes('oyinlola-tech/bingo') ||
-    (source.branch && source.branch !== 'main'))
-  throw new Error('Bingo source must be the GitHub repository on main');
-if (app.deployed || app.status !== 'created' || Object.keys(app.env || {}).length || app.db)
-  throw new Error('Refusing to replace an already configured application');
-
+if (app) {
+  const source = app.source || {};
+  if (!String(source.url || '').includes('oyinlola-tech/bingo') ||
+      (source.branch && source.branch !== 'main'))
+    throw new Error('Bingo source must be the GitHub repository on main');
+  if (app.deployed || app.status !== 'created' || Object.keys(app.env || {}).length || app.db)
+    throw new Error('Refusing to replace an already configured application');
+}
 const file = await call('Fileman', 'get_file_content', { dir: '/home/' + CPANEL_USER, file: '.bingo.env' });
 const privateEnv = parseEnv(String(file?.content || ''));
 const keys = ['DATABASE_URL','SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','EMAIL_FROM',
@@ -97,6 +98,15 @@ if (Buffer.from(env.SESSION_SECRET,'base64').length !== 32 ||
     Buffer.from(env.ABUSE_HASH_SECRET,'base64').length < 32)
   throw new Error('Existing session or abuse secret has invalid length');
 
+if (!app) {
+  const staged = await call('WebApp','stage', {
+    name:'bingo', source_type:'git', source:'https://github.com/oyinlola-tech/bingo.git',
+    branch:'main', parent:'telente.site', runtime:'nodejs', mode:'production',
+  });
+  if (staged?.name !== 'bingo' || staged?.domain !== 'bingo.telente.site' || staged?.category !== 'server')
+    throw new Error('Staged application did not match the requested Bingo server');
+  console.log('Bingo Node.js application staged');
+}
 await call('WebApp','configure', {
   name:'bingo', runtime_tag:'22', package_manager:'npm', mode:'production',
   build_command:'npm run build', startup_command:'npm start', output_dir:'',
