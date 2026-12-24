@@ -13,8 +13,15 @@ export function postgresConfig(env = process.env) {
     const url = new URL(env.DATABASE_URL);
     if (!['postgres:', 'postgresql:'].includes(url.protocol))
       throw new Error('DATABASE_URL must be a PostgreSQL URL');
+    if (url.searchParams.has('host')) throw new Error('DATABASE_URL must specify the host in its authority');
     host = url.hostname;
-    config = { connectionString: env.DATABASE_URL };
+    if (!localHosts.has(host)) {
+      // pg parses URL options after pool options. Require full certificate and
+      // hostname verification even when a provider supplies sslmode=require.
+      url.searchParams.delete('uselibpqcompat');
+      url.searchParams.set('sslmode', 'verify-full');
+    }
+    config = { connectionString: url.toString() };
   } else {
     for (const key of ['PGHOST', 'PGDATABASE', 'PGUSER', 'PGPASSWORD']) {
       if (!env[key]) throw new Error(key + ' is required');

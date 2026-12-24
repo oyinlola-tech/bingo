@@ -24,3 +24,17 @@ test('incomplete, conflicting and invalid settings fail closed', () => {
   assert.throws(() => postgresConfig({ PGHOST:'localhost', PGDATABASE:'db', PGUSER:'u', PGPASSWORD:'p', PGPORT:'0' }), /PGPORT/);
   assert.throws(() => postgresConfig({ DATABASE_URL:'https://example.com/db' }), /PostgreSQL URL/);
 });
+
+test('remote provider URLs cannot disable certificate verification', async () => {
+  const { default: pg } = await import('pg');
+  const config = postgresConfig({
+    DATABASE_URL:'postgresql://u:p@db.example/game?sslmode=disable&uselibpqcompat=true',
+  });
+  const client = new pg.Client(config);
+  assert.notEqual(client.connectionParameters.ssl, false);
+  assert.notEqual(client.connectionParameters.ssl.rejectUnauthorized, false);
+  assert.equal(client.connectionParameters.ssl.checkServerIdentity, undefined);
+  assert.throws(() => postgresConfig({
+    DATABASE_URL:'postgresql://u:p@localhost/game?host=db.example',
+  }), /authority/);
+});
