@@ -86,3 +86,37 @@ try {
     }));
   }
 } catch { console.log('Bingo Meridian deployment logs unavailable through Fileman'); }
+for (const method of ['has_feature', 'list', 'get_owned_domains']) {
+  try {
+    const url = new URL('/execute/WebApp/' + method, base);
+    const response = await fetch(url, {
+      headers: { Authorization: 'cpanel ' + CPANEL_USER + ':' + CPANEL_TOKEN },
+      redirect: 'error', signal: AbortSignal.timeout(30000),
+    });
+    const raw = await response.json();
+    const result = raw.result || raw;
+    if (result.status !== 1) {
+      console.log('WebApp', method, 'unavailable'); continue;
+    }
+    const data = result.data;
+    if (method === 'list') {
+      const apps = Array.isArray(data) ? data : Array.isArray(data?.apps) ? data.apps :
+        Array.isArray(data?.applications) ? data.applications : Object.values(data || {});
+      for (const app of apps) if (app && String(app.name || '').includes('bingo')) {
+        const safe = {};
+        for (const key of ['name','domain','status','category','framework','runtime','runtime_tag',
+          'appdir','build_command','startup_command','output_dir','package_manager'])
+          if (app[key] !== undefined) safe[key] = app[key];
+        safe.last_deploy = app.last_deploy ? {
+          status: app.last_deploy.status, error_category: app.last_deploy.error_category
+        } : null;
+        console.log('Bingo WebApp:', JSON.stringify(safe));
+      }
+      console.log('WebApp list count:', apps.length);
+    } else if (method === 'has_feature') {
+      console.log('WebApp feature response type:', typeof data);
+    } else {
+      console.log('WebApp target domain owned:', JSON.stringify(data).includes('bingo.telente.site'));
+    }
+  } catch { console.log('WebApp', method, 'unavailable'); }
+}
