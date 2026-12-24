@@ -1,5 +1,4 @@
-import nodemailer from 'nodemailer';
-import { smtpOptions } from './smtp-options.js';
+import { openSmtpTransport } from './smtp-options.js';
 import { diagnostic, diagnosticCode } from './diagnostics.js';
 
 export async function checkSmtp() {
@@ -12,8 +11,7 @@ export async function checkSmtp() {
   diagnostic('smtp_check_started');
   let transport;
   try {
-    transport = nodemailer.createTransport(await smtpOptions());
-    await transport.verify();
+    transport = await openSmtpTransport();
     diagnostic('smtp_check_ok');
   } catch (error) {
     diagnostic('smtp_check_failed',{ code:diagnosticCode(error) });
