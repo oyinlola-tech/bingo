@@ -18,8 +18,19 @@ async function call(module, method, params = {}, post = false) {
   });
   const raw = await response.json();
   const result = raw.result || raw;
-  if (!response.ok || result.status !== 1)
-    throw new Error(module + '/' + method + ' failed (' + (result.metadata?.error_category || response.status) + ')');
+  if (!response.ok || result.status !== 1) {
+    const detail = JSON.stringify(result.errors || []);
+    const categories = ['env_not_editable','database_exists','database_error','database_unavailable',
+      'db_error','feature_disabled','invalid_parameter','permission_denied','internal_error',
+      'domain_unavailable','requires_build','concurrent_update'];
+    console.log('Failure diagnostics:', JSON.stringify({
+      category: result.metadata?.error_category || raw.metadata?.error_category || null,
+      matches: categories.filter(x => detail.includes(x)),
+      mentions: ['postgresql','socket','database','environment','permission','parameter','user','feature','password']
+        .filter(x => detail.toLowerCase().includes(x))
+    }));
+    throw new Error(module + '/' + method + ' failed');
+  }
   return result.data;
 }
 async function appState() {
