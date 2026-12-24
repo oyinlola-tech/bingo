@@ -623,12 +623,10 @@ func _on_viewport_resized() -> void:
 	var vp: Vector2 = get_viewport_rect().size
 	var portrait: bool = vp.y > vp.x
 	main_split.vertical = portrait
-	var tile_dim: float = clampf((vp.x - 160.0) / 5.6, 72.0, 124.0) if portrait else clampf((vp.y - 250.0) / 5.5, 62.0, 88.0)
-	if UITheme.is_touch():
-		tile_dim = maxf(tile_dim, 76.0)
+	var tile_dim: float = UITheme.portrait_board_tile(vp.x, 18.0) if portrait else clampf((vp.y - 260.0) / 5.5, 62.0, 88.0)
 	for btn in _tile_buttons:
 		btn.custom_minimum_size = Vector2(tile_dim, tile_dim)
-	profile_panel.custom_minimum_size.x = clampf(vp.x - 80.0, 340.0, 680.0) if portrait else 340.0
+	profile_panel.custom_minimum_size.x = minf(maxf(0.0, vp.x - 56.0), 680.0) if portrait else 340.0
 	pass_panel.custom_minimum_size.x = minf(vp.x - 48.0, 560.0)
 	disconnect_panel.custom_minimum_size.x = minf(vp.x - 48.0, 480.0)
 	_refresh_board_ui()

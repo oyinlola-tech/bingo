@@ -33,12 +33,25 @@ func _ready() -> void:
 	_setup_styles()
 	_build_bingo_banner()
 	_update_mute_label()
+	var top_bar := mute_btn.get_parent()
+	var mark := TextureRect.new()
+	mark.texture = preload("res://assets/branding/bingo-logo.png")
+	mark.custom_minimum_size = Vector2(40,40)
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_bar.add_child(mark)
+	top_bar.move_child(mark,0)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_bar.add_child(spacer)
+	top_bar.move_child(spacer,1)
 	var profile_btn := Button.new()
 	profile_btn.text = "Profile"
 	UITheme.style_secondary_button(profile_btn, UITheme.COL_TEAL, 16)
 	profile_btn.focus_mode = Control.FOCUS_ALL
 	mute_btn.get_parent().add_child(profile_btn)
-	mute_btn.get_parent().move_child(profile_btn, 0)
+	mute_btn.get_parent().move_child(profile_btn, 2)
 	profile_btn.pressed.connect(func():
 		CloudApi.destination = "profile"
 		get_tree().change_scene_to_file("res://scenes/cloud_hub.tscn")
@@ -164,7 +177,7 @@ func _on_viewport_resized() -> void:
 	var vp: Vector2 = get_viewport_rect().size
 	var narrow: bool = vp.x < 700.0
 	title_label.add_theme_font_size_override("font_size", 36 if narrow else 46)
-	hero_panel.custom_minimum_size.x = minf(vp.x - (24.0 if narrow else 40.0), 560.0)
+	hero_panel.custom_minimum_size.x = minf(vp.x - (56.0 if narrow else 40.0), 560.0)
 	how_to_panel.custom_minimum_size.x = minf(vp.x - 48.0, 560.0)
 
 func _on_online_duel_pressed() -> void:
