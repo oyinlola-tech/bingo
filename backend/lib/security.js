@@ -14,6 +14,7 @@ export function seal(value) {
 export function unseal(value) {
   try {
     const b = Buffer.from(value, 'base64url');
+    if (b.toString('base64url') !== value) return null;
     const d = createDecipheriv('aes-256-gcm', secret(), b.subarray(0, 12));
     d.setAuthTag(b.subarray(12, 28));
     return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString());

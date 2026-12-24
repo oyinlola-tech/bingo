@@ -46,6 +46,10 @@ static func _make_font(ttf_path: String) -> FontVariation:
 static func is_touch() -> bool:
 	return DisplayServer.is_touchscreen_available() or OS.has_feature("web_android") or OS.has_feature("web_ios")
 
+# Reserve space for the outer gutter, panel padding, scrollbar and tile gaps.
+static func portrait_board_tile(viewport_width: float, panel_padding: float) -> float:
+	return clampf(floorf((viewport_width - 40.0 - 16.0 - 2.0 * panel_padding - 32.0) / 5.0), 40.0, 124.0)
+
 static func make_panel_style(bg: Color = COL_BG_PANEL, border: Color = COL_BORDER_SUBTLE, radius: int = 18, border_w: int = 2, pad_x: int = 16, pad_y: int = 14) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg

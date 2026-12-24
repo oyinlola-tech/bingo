@@ -108,7 +108,7 @@ func _build(title: String) -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var portrait := size.y > size.x
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 10 if portrait else 18)
+		margin.add_theme_constant_override(side, 20 if portrait else 18)
 	var scroll := preload("res://scripts/touch_scroll.gd").new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.scroll_deadzone = 10
@@ -120,7 +120,7 @@ func _build(title: String) -> void:
 	scroll.add_child(center)
 	var card := PanelContainer.new()
 	var max_width := 880.0 if title == "Global leaderboard" else 560.0
-	card.custom_minimum_size.x = minf(max_width, maxf(260, size.x - (20 if portrait else 56)))
+	card.custom_minimum_size.x = minf(max_width, maxf(260, size.x - (56 if portrait else 56)))
 	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color("#20243a"), Color("#515a76"), 20, 2, 16 if portrait else 22, 18))
 	center.add_child(card)
 	panel = VBoxContainer.new()
