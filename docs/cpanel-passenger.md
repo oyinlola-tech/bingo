@@ -23,3 +23,15 @@ migrations are checksum-verified and existing untracked Bingo schemas
 require manual review. The deployment does not drop tables or delete
 old releases. Configure public DNS and a valid TLS certificate for
 the subdomain in cPanel if they are not already available.
+
+## PostgreSQL 10 compatibility
+
+For PostgreSQL versions before 13, the migration runner adapts the standalone
+SQL in memory. It installs restricted helper functions and supplies random
+UUIDs from Node's operating-system cryptographic RNG. No existing migration
+files are rewritten. Invitation codes retain their original 48-bit entropy.
+The compatibility tests run against a disposable PostgreSQL 10 instance.
+
+PostgreSQL 10 is end-of-life and no longer receives upstream security fixes.
+Use the newest supported server version when the hosting provider can
+provide one. Application controls cannot compensate for an unpatched server.

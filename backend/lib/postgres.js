@@ -1,11 +1,41 @@
 import pg from 'pg';
 import { postgresConfig } from './postgres-config.js';
+import { prepareClient } from './postgres-legacy.js';
 
 let instance;
+const prepared = new WeakSet();
 export function pool() {
   if (!instance) {
-    instance = new pg.Pool(postgresConfig());
-    instance.on('error', () => console.error('PostgreSQL idle connection failed'));
+    const raw = new pg.Pool(postgresConfig());
+    raw.on('error', () => console.error('PostgreSQL idle connection failed'));
+    async function connect() {
+      const client = await raw.connect();
+      try {
+        if (!prepared.has(client)) {
+          const result = await client.query("select current_setting('server_version_num')::int as version");
+          await prepareClient(client,result.rows[0].version);
+          client.bingoLegacy = result.rows[0].version < 130000;
+          prepared.add(client);
+        }
+        if (client.bingoLegacy) {
+          const release = client.release.bind(client);
+          client.release = destroy => {
+            if (destroy) { release(true); return; }
+            client.clearBingoRandom().then(() => release(), () => release(true));
+          };
+        }
+        return client;
+      } catch (error) { client.release(true); throw error; }
+    }
+    instance = {
+      connect,
+      async query(sql, values) {
+        const client = await connect();
+        try { return await client.query(sql, values); }
+        finally { client.release(); }
+      },
+      end: () => raw.end(),
+    };
   }
   return instance;
 }
