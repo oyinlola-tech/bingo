@@ -3,8 +3,7 @@ import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { acceptsGzip } from './lib/static-encoding.js';
 import { diagnostic, diagnosticCode } from './lib/diagnostics.js';
-import { checkSmtp } from './lib/smtp-check.js';
-import { checkRegistration } from './lib/registration-check.js';
+import { startupHealth } from './lib/startup-health.js';
 import { createReadStream, statSync, existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
@@ -117,8 +116,6 @@ const port = process.env.PORT || 3000;
 server.listen(/^\d+$/.test(String(port)) ? Number(port) : port, () => {
   diagnostic('server_started');
   if (process.env.BINGO_LOG_FILE && process.env.BINGO_DATABASE_MODE === 'postgres') {
-    const report = stage => error => diagnostic('startup_check_failed',{ stage,code:diagnosticCode(error) });
-    void checkSmtp().catch(report('smtp_check'));
-    void checkRegistration().catch(report('registration_check'));
+    void startupHealth(new URL('./public/', import.meta.url)).catch(error => diagnostic('startup_check_failed',{ code:diagnosticCode(error) }));
   }
 });

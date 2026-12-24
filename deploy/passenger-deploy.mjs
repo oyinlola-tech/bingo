@@ -73,7 +73,11 @@ if (!domains.some(item => (item.domain || item.servername) === domain)) {
   console.log('Created Bingo subdomain');
 }
 await uploadTree(new URL('./.cpanel-build/', import.meta.url), app + '/releases/' + release);
-const entry = (await readFile(new URL('./passenger-entry.cjs', import.meta.url), 'utf8')).replace('__RELEASE__', release);
+const healthRecipient = process.env.HEALTH_EMAIL_TO || '';
+if (healthRecipient && !/^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,63}$/.test(healthRecipient))
+  throw new Error('Invalid health email recipient');
+const entry = (await readFile(new URL('./passenger-entry.cjs', import.meta.url), 'utf8'))
+  .replace('__RELEASE__', release).replace('__HEALTH_EMAIL_TO__', healthRecipient.replaceAll("'", "\\'"));
 await upload(app, [['app.js', entry]], Boolean(existing));
 if (!existing) {
   await uapi('PassengerApps', 'register_application', {

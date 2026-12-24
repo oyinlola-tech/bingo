@@ -30,8 +30,10 @@ export async function checkRegistration() {
       action:'signup',code:'00000000',username:'Diagnostic',origin:process.env.APP_URL
     }));
     diagnostic('registration_check_ok');
+    return true;
   } catch (error) {
     diagnostic('registration_check_failed',{ stage,code:diagnosticCode(error) });
+    return false;
   } finally {
     if (db) {
       try { await db.query('rollback'); } catch { db.release(true); return; }
