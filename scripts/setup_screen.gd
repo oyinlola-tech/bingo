@@ -50,6 +50,8 @@ var _start_button: Button
 var _tile_buttons: Array[Button] = []
 var _avatar_buttons: Array[Button] = []
 var _timer_buttons: Array[Button] = []
+var _mobile_name_callback: JavaScriptObject
+@onready var main_scroll: ScrollContainer = $HUDLayer/SafeMargin/RootVBox/MainScroll
 
 func _ready() -> void:
 	theme = UITheme.get_theme()
@@ -105,8 +107,33 @@ func _ready() -> void:
 
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	_on_viewport_resized()
+	if MobileWebInput.is_active() and not GameState.is_online:
+		name_input.virtual_keyboard_enabled = false
+		_mobile_name_callback = JavaScriptBridge.create_callback(func(args: Array):
+			if not args.is_empty():
+				name_input.text = str(args[0])
+				_on_name_changed(name_input.text)
+		)
+		MobileWebInput.bridge.create("display_name", "Display name", false, "nickname", _mobile_name_callback, 16)
+
+func _process(_delta: float) -> void:
+	if not _mobile_name_callback or not MobileWebInput.is_active():
+		return
+	var rect: Rect2 = name_input.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, name_input.size)
+	var bounds: Rect2 = main_scroll.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, main_scroll.size)
+	var clip := rect.intersection(bounds)
+	var viewport := get_viewport_rect().size
+	MobileWebInput.bridge.place("display_name", rect.position.x, rect.position.y, rect.size.x, rect.size.y,
+		viewport.x, viewport.y, name_input.text, name_input.is_visible_in_tree() and clip.has_area(),
+		(clip.position.x - rect.position.x) / maxf(rect.size.x, 1),
+		(clip.position.y - rect.position.y) / maxf(rect.size.y, 1),
+		(rect.end.x - clip.end.x) / maxf(rect.size.x, 1),
+		(rect.end.y - clip.end.y) / maxf(rect.size.y, 1))
 
 func _exit_tree() -> void:
+	if _mobile_name_callback and MobileWebInput.is_active():
+		MobileWebInput.bridge.clear()
+		_mobile_name_callback = null
 	if NetworkManager.player_ready_updated.is_connected(_on_online_player_ready):
 		NetworkManager.player_ready_updated.disconnect(_on_online_player_ready)
 	if NetworkManager.match_started.is_connected(_on_online_match_started):
