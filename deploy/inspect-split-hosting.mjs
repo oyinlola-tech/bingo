@@ -166,3 +166,20 @@ for (const type of ['build','app']) {
     }));
   } catch { console.log('Bingo ' + type + ' logs unavailable'); }
 }
+try {
+  const dir = '/home/' + CPANEL_USER + '/.cpanel/logs';
+  const data = await read('Fileman','list_files',{ dir, show_hidden:'1' });
+  const files = Array.isArray(data) ? data : data?.files || [];
+  const matches = files.map(f => f.file || f.name || f.filename)
+    .filter(f => typeof f === 'string' && /deploy.*bingo|bingo.*deploy/i.test(f)).sort();
+  const file = await read('Fileman','get_file_content',{ dir, file:matches.at(-1) });
+  const text = String(file?.content || '');
+  const flags = ['EUSAGE','ENOENT','EACCES','ENOMEM','ENOSPC','EAI_AGAIN','ENOTFOUND',
+    'ECONNREFUSED','ETIMEDOUT','ERR_MODULE_NOT_FOUND','EBADENGINE','npm error','npm ERR!',
+    'package-lock','npm ci','npm install','npm run build','node_modules','permission denied',
+    'unsupported engine','build failed','build error','Cannot find module','Killed','out of memory',
+    'exit code','not found','podman','container','esbuild','lockfile','ENOTDIR'];
+  console.log('Bingo deploy log detail flags:', JSON.stringify({
+    bytes:text.length, matches:flags.filter(flag => text.toLowerCase().includes(flag.toLowerCase()))
+  }));
+} catch { console.log('Bingo deploy log detail unavailable'); }
