@@ -33,8 +33,13 @@ async function appState() {
 
 const app = await appState();
 const source = JSON.stringify(app.source || {});
-if (!source.includes('oyinlola-tech/bingo') || !source.includes('main'))
+if (!source.includes('oyinlola-tech/bingo') || !source.includes('main')) {
+  console.log('Source diagnostics:', JSON.stringify({
+    type: typeof app.source, keys: Object.keys(app.source || {}),
+    repoMatch: source.includes('oyinlola-tech/bingo'), mainMatch: source.includes('main')
+  }));
   throw new Error('Bingo source must be the GitHub repository on main');
+}
 if (app.deployed || app.status !== 'created' || Object.keys(app.env || {}).length)
   throw new Error('Refusing to replace an already deployed or configured application');
 
