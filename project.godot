@@ -12,6 +12,7 @@ boot_splash/fullsize=false
 
 [autoload]
 
+MobileWebInput="*res://scripts/mobile_web_input.gd"
 PillowfortGamepad="*res://pillowfort/gamepad.gd"
 PillowfortStorage="*res://pillowfort/storage.gd"
 AudioManager="*res://scripts/audio_manager.gd"

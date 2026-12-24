@@ -1,3 +1,4 @@
+import { checkHealth } from './check-passenger-health.mjs';
 const { CPANEL_API_URL, CPANEL_USER, CPANEL_TOKEN } = process.env;
 const origin = new URL(CPANEL_API_URL);
 if (origin.protocol !== 'https:' || origin.username || origin.password || origin.pathname !== '/' ||
@@ -37,30 +38,31 @@ if (!apps.some(a => (a.name || a.app_name) === 'bingo-passenger' && a.path === a
 const data = await read('Fileman','get_file_content',{ dir:root, file:'.htaccess' });
 const original = data.content;
 if (typeof original !== 'string') throw new Error('Cannot read existing routing');
-if (original.includes('# Bingo Passenger routing')) {
-  console.log('Bingo routing block already present');
-} else {
-  if (/^\s*Passenger/im.test(original)) throw new Error('Existing Passenger directives require review');
-  await upload(app, 'htaccess-backup-' + Date.now() + '.txt', original);
-  const block = '# Bingo Passenger routing\n' +
+let updated = original;
+if (!updated.includes('# Bingo Passenger routing')) {
+  if (/^\s*Passenger/im.test(updated)) throw new Error('Existing Passenger directives require review');
+  updated = '# Bingo Passenger routing\n' +
     'PassengerAppRoot "' + app + '"\n' +
     'PassengerBaseURI /\nPassengerAppType node\nPassengerStartupFile app.js\n' +
     'PassengerNodejs /opt/cpanel/ea-nodejs22/bin/node\nPassengerAppEnv production\n' +
-    '# End Bingo Passenger routing\n';
-  await upload(root, '.htaccess', block + original, true);
-  console.log('Installed domain-specific Passenger routing and saved private backup');
+    '# End Bingo Passenger routing\n' + updated;
+}
+if (!updated.includes('# Bingo HTTPS redirect')) {
+  updated = '# Bingo HTTPS redirect\nRewriteEngine On\nRewriteCond %{HTTPS} !=on\n' +
+    'RewriteRule ^ https://bingo.telente.site%{REQUEST_URI} [R=301,L,NE]\n' + updated;
+}
+if (updated !== original) {
+  await upload(app, 'htaccess-backup-' + Date.now() + '.txt', original);
+  await upload(root, '.htaccess', updated, true);
+  console.log('Updated Bingo HTTPS and Passenger routing; saved private backup');
 }
 await upload(app + '/tmp', 'restart.txt', String(Date.now()), true);
 for (let i = 0; i < 6; i++) {
   try {
-    const response = await fetch('https://bingo.telente.site/api/challenge', {
-      redirect:'manual', signal:AbortSignal.timeout(15000),
-    });
-    console.log('HTTPS health', response.status, response.headers.get('content-type'));
-    const healthy = response.status === 200 && response.headers.get('content-type')?.includes('application/json');
-    await response.body?.cancel();
-    if (healthy) process.exit(0);
-  } catch { console.log('HTTPS request unavailable'); }
-  await new Promise(resolve => setTimeout(resolve, 10000));
+    await checkHealth();
+    process.exit(0);
+  } catch {
+    if (i < 5) await new Promise(resolve => setTimeout(resolve, 10000));
+  }
 }
 throw new Error('Routing updated; HTTPS health check failed');

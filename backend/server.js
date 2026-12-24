@@ -47,6 +47,7 @@ const server = createServer(async (req,res) => {
   let apiRequest = false;
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
+  if (process.env.APP_URL?.startsWith('https://')) res.setHeader('Strict-Transport-Security','max-age=31536000');
   res.status = n => { res.statusCode = n; return res; };
   res.json = data => {
     res.setHeader('Content-Type','application/json');

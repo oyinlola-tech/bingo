@@ -2,7 +2,8 @@
 // Godot owns the form layout and receives every edit through JavaScriptBridge.
 window.bingoInputs = (() => {
   const inputs = new Map();
-  const enabled = () => navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
+  const enabled = () => navigator.maxTouchPoints > 0 ||
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   let shift = 0;
   function keepFocusedVisible() {
     const canvas = document.getElementById('canvas');
@@ -20,6 +21,7 @@ window.bingoInputs = (() => {
     // Position inputs immediately while the canvas catches up on the next frame.
     for (const input of inputs.values()) input.style.transform = 'translateY(-' + shift + 'px)';
   }
+  window.addEventListener?.('resize', keepFocusedVisible);
   window.visualViewport?.addEventListener('resize', keepFocusedVisible);
   window.visualViewport?.addEventListener('scroll', keepFocusedVisible);
   function clear() {
@@ -27,13 +29,14 @@ window.bingoInputs = (() => {
     inputs.clear();
     keepFocusedVisible();
   }
-  function create(key, hint, secret, autocomplete, changed) {
+  function create(key, hint, secret, autocomplete, changed, maxLength = 0) {
     if (!enabled()) return;
     const input = document.createElement('input');
     input.type = secret ? 'password' : key === 'email' ? 'email' : 'text';
     input.placeholder = hint;
     input.setAttribute('aria-label', hint);
     input.autocomplete = autocomplete;
+    if (maxLength > 0) input.maxLength = maxLength;
     input.spellcheck = false;
     input.autocapitalize = 'none';
     if (key === 'otp') {
@@ -42,7 +45,7 @@ window.bingoInputs = (() => {
     }
     input.style.cssText = 'position:fixed;z-index:20;box-sizing:border-box;display:none;' +
       'background:#1a1c33;color:#f7f7ff;border:2px solid #515979;border-radius:12px;' +
-      'padding:0 12px;font:16px system-ui;touch-action:auto;outline:none;';
+      'padding:0 12px;font:16px system-ui;touch-action:manipulation;outline:none;';
     input.addEventListener('focus', () => { input.style.borderColor = '#ffcc3d'; });
     input.addEventListener('blur', () => {
       input.style.borderColor = '#515979';

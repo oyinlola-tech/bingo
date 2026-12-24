@@ -23,5 +23,6 @@ fi
 for file in index.html index.js index.wasm index.pck; do
   test -s "backend/public/$file"
 done
+python3 deploy/prepare-web.py
 python3 deploy/export-manifest.py
 echo 'Godot Web export is ready in backend/public'
