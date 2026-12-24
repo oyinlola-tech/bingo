@@ -187,3 +187,25 @@ try {
     exitCodes:[...text.matchAll(/exit code[: ]+(\d+)/gi)].map(match => Number(match[1]))
   }));
 } catch { console.log('Bingo deploy log detail unavailable'); }
+try {
+  const dir = '/home/' + CPANEL_USER + '/.cpanel/logs';
+  const data = await read('Fileman','list_files',{ dir, show_hidden:'1' });
+  const files = Array.isArray(data) ? data : data?.files || [];
+  const names = files.map(f => f.file || f.name || f.filename)
+    .filter(f => typeof f === 'string' && /deploy.*bingo|bingo.*deploy/i.test(f)).sort();
+  const file = await read('Fileman','get_file_content',{ dir, file:names.at(-1) });
+  const words = new Set(('deploying category server static image docker io library node provisioning the container ' +
+    'error failed failure exit code with from to at on in of for a an and or not no such file directory ' +
+    'podman build run start starting initialize initializing source reading manifest pull pulling access denied ' +
+    'cannot could unable create creating storage overlay mount mounting operation permitted permission ' +
+    'network connection refused timeout timed out invalid argument executable found executable format ' +
+    'unsupported architecture platform system resource temporarily unavailable name already exists ' +
+    'container runtime crun runc seccomp cgroup namespace rootless policy registry TLS certificate ' +
+    'process exited status code output stderr stdout warning').toLowerCase().split(' '));
+  const lines = String(file?.content || '').split('\n').filter(Boolean).map(line =>
+    (line.match(/[A-Za-z_]+|[0-9]+|[^A-Za-z_0-9]+/g) || []).map(token =>
+      /^[0-9]+$/.test(token) && Number(token) < 1000 ? token :
+      /^[A-Za-z_]+$/.test(token) ? (words.has(token.toLowerCase()) ? token : '[redacted]') : token
+    ).join('').slice(0,350)).slice(-10);
+  console.log('Sanitized provisioning log:', JSON.stringify(lines));
+} catch { console.log('Sanitized provisioning log unavailable'); }
