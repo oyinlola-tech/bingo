@@ -1,16 +1,10 @@
 import pg from 'pg';
+import { postgresConfig } from './postgres-config.js';
 
 let instance;
 export function pool() {
   if (!instance) {
-    if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
-    const url = new URL(process.env.DATABASE_URL);
-    const local = ['localhost','127.0.0.1','::1'].includes(url.hostname);
-    instance = new pg.Pool({
-      connectionString: process.env.DATABASE_URL,
-      ...(!local ? { ssl: { rejectUnauthorized:true } } : {}),
-      max: 5, connectionTimeoutMillis: 10000, idleTimeoutMillis: 30000,
-    });
+    instance = new pg.Pool(postgresConfig());
     instance.on('error', () => console.error('PostgreSQL idle connection failed'));
   }
   return instance;

@@ -1,15 +1,16 @@
 // One-time, read-only source snapshot. The destination must be a fresh Bingo database.
 import pg from 'pg';
 import { pool } from '../lib/postgres.js';
+import { postgresConfig, databaseEndpoint } from '../lib/postgres-config.js';
 import { migrate } from '../migrate.js';
 import { identityKey } from '../lib/abuse.js';
 
 if (process.env.BINGO_ENV_FILE) process.loadEnvFile(process.env.BINGO_ENV_FILE);
-if (!process.env.SOURCE_DATABASE_URL || !process.env.DATABASE_URL)
-  throw new Error('SOURCE_DATABASE_URL and DATABASE_URL are required');
-if (process.env.SOURCE_DATABASE_URL === process.env.DATABASE_URL)
-  throw new Error('Source and destination must differ');
+if (!process.env.SOURCE_DATABASE_URL) throw new Error('SOURCE_DATABASE_URL is required');
 const sourceUrl = new URL(process.env.SOURCE_DATABASE_URL);
+const sourceEndpoint = databaseEndpoint({ connectionString: process.env.SOURCE_DATABASE_URL });
+if (JSON.stringify(sourceEndpoint) === JSON.stringify(databaseEndpoint(postgresConfig())))
+  throw new Error('Source and destination must differ');
 const source = new pg.Client({
   connectionString:process.env.SOURCE_DATABASE_URL,
   ...(!['localhost','127.0.0.1','::1'].includes(sourceUrl.hostname) ? { ssl:{ rejectUnauthorized:true } } : {})

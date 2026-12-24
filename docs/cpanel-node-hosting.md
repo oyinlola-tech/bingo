@@ -23,8 +23,9 @@ Set the variables from `backend/.env.cpanel.example` in the app's private
 environment. Set `APP_URL=https://bingo.telente.site` and
 `BINGO_DATABASE_MODE=postgres`. The app also supports a private
 `~/.bingo.env` file. Environment variables take precedence. Configure the
-PostgreSQL connection, SMTP credentials, session and abuse secrets, cron secret,
-and Turnstile keys before starting. Add the new hostname to the Turnstile widget.
+separate PostgreSQL settings (PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD), SMTP credentials, session and abuse secrets, cron secret,
+and Turnstile keys before starting. Remove DATABASE_URL when using the separate
+settings. A DATABASE_URL remains supported as an alternative for managed hosts. Add the new hostname to the Turnstile widget.
 
 The hosting platform must provide the `PORT` environment variable or support
 Node's default port 3000. Startup applies the checked, additive SQL migrations
