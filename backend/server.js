@@ -1,5 +1,8 @@
 // Node/Passenger entry point. The Godot export and API share one origin.
 import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { diagnostic, diagnosticCode } from './lib/diagnostics.js';
+import { checkSmtp } from './lib/smtp-check.js';
 import { createReadStream, statSync, existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
@@ -45,6 +48,7 @@ const routes = { '/api/index':api, '/api/challenge':challenge,
 
 const server = createServer(async (req,res) => {
   let apiRequest = false;
+  req.bingoRequestId = randomUUID();
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
   if (process.env.APP_URL?.startsWith('https://')) res.setHeader('Strict-Transport-Security','max-age=31536000');
@@ -90,10 +94,17 @@ const server = createServer(async (req,res) => {
     createReadStream(path).on('error',() => res.destroy()).pipe(res);
   } catch (error) {
     if (!res.headersSent && error instanceof URIError) sendError(res,400);
-    else if (!res.headersSent && apiRequest) res.status(500).json({ error:'Service unavailable' });
+    else if (!res.headersSent && apiRequest) {
+      diagnostic('api_failure',{ requestId:req.bingoRequestId,stage:req.bingoStage || 'request',code:diagnosticCode(error) });
+      res.status(503).json({ error:'Service unavailable. Please try again.',reference:req.bingoRequestId });
+    }
     else if (!res.headersSent) sendError(res,500);
     else res.destroy();
   }
 });
 const port = process.env.PORT || 3000;
-server.listen(/^\d+$/.test(String(port)) ? Number(port) : port);
+server.listen(/^\d+$/.test(String(port)) ? Number(port) : port, () => {
+  diagnostic('server_started');
+  if (process.env.BINGO_LOG_FILE && process.env.BINGO_DATABASE_MODE === 'postgres')
+    void checkSmtp();
+});

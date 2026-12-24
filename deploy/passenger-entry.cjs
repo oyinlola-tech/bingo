@@ -39,6 +39,7 @@ async function start() {
       config.PGUSER !== 'telente_bingo_app') {
     throw new Error('Private configuration does not match the expected local Bingo database');
   }
+  process.env.BINGO_LOG_FILE = path.join(home, 'bingo-private-logs', 'application.jsonl');
   process.env.BINGO_ENV_FILE = target;
   process.env.BINGO_DATABASE_MODE = 'postgres';
   process.env.APP_URL = 'https://bingo.telente.site';

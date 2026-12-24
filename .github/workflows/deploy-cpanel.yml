@@ -10,6 +10,10 @@ on:
         description: Deploy Bingo using cPanel Application Manager
         type: boolean
         default: false
+      read_diagnostics:
+        description: Read redacted private application diagnostics
+        type: boolean
+        default: false
       inspect_only:
         description: Inspect hosting without deploying
         type: boolean
@@ -37,6 +41,13 @@ jobs:
     environment: cpanel-production
     steps:
       - uses: actions/checkout@v4
+      - name: Read private application diagnostics
+        if: inputs.read_diagnostics
+        env:
+          CPANEL_API_URL: ${{ secrets.CPANEL_API_URL }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
+        run: node deploy/read-private-diagnostics.mjs
       - name: Validate deployment options
         if: github.event_name == 'workflow_dispatch' && inputs.passenger_deploy && (inputs.split_deploy || inputs.selector_deploy || inputs.inspect_only)
         run: |
@@ -60,13 +71,13 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.inspect_only
         run: node deploy/check-passenger-health.mjs
       - uses: actions/setup-node@v4
-        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.passenger_route_fix
+        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.passenger_route_fix && !inputs.read_diagnostics
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - name: Test and bundle
-        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.passenger_route_fix
+        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.passenger_route_fix && !inputs.read_diagnostics
         working-directory: backend
         env:
           BINGO_SPLIT_DEPLOY: ${{ inputs.split_deploy || inputs.selector_deploy || 'false' }}
@@ -76,7 +87,7 @@ jobs:
           npm test
           node ../deploy/build-cpanel.mjs
       - name: Upload release through cPanel HTTPS
-        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.passenger_deploy && !inputs.passenger_route_fix
+        if: (github.event_name != 'workflow_dispatch' || !inputs.inspect_only) && !inputs.passenger_deploy && !inputs.passenger_route_fix && !inputs.read_diagnostics
         env:
           BINGO_SPLIT_DEPLOY: ${{ inputs.split_deploy || inputs.selector_deploy || 'false' }}
           BINGO_SELECTOR_DEPLOY: ${{ inputs.selector_deploy || 'false' }}
@@ -86,7 +97,7 @@ jobs:
         run: node deploy/cpanel-api-deploy.mjs
 
       - name: Deploy to cPanel Application Manager
-        if: github.event_name == 'workflow_dispatch' && inputs.passenger_deploy && !inputs.inspect_only
+        if: github.event_name == 'workflow_dispatch' && inputs.passenger_deploy && !inputs.inspect_only && !inputs.read_diagnostics
         env:
           CPANEL_API_URL: ${{ secrets.CPANEL_API_URL }}
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
