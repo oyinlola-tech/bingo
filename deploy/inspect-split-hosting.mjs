@@ -123,3 +123,16 @@ for (const method of ['has_feature', 'list', 'get_owned_domains']) {
     }
   } catch { console.log('WebApp', method, 'unavailable'); }
 }
+try {
+  const file = await read('Fileman', 'get_file_content', { dir: '/home/' + CPANEL_USER, file: '.bingo.env' });
+  const values = {};
+  for (const line of String(file?.content || '').split(/\r?\n/)) {
+    const match = line.match(/^([A-Z_][A-Z_0-9]*)=(.*)$/);
+    if (match) values[match[1]] = match[2].trim().replace(/^["']|["']$/g, '');
+  }
+  console.log('Private config readiness:', JSON.stringify({
+    presentKeys: Object.keys(values).filter(k => !!values[k]),
+    localPgHost: ['localhost','127.0.0.1','::1'].includes(values.PGHOST),
+    hasDatabaseUrl: !!values.DATABASE_URL
+  }));
+} catch { console.log('Private config readiness: unavailable'); }
