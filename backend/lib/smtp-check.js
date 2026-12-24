@@ -1,5 +1,6 @@
 import { openSmtpTransport } from './smtp-options.js';
 import { diagnostic, diagnosticCode } from './diagnostics.js';
+import { localMailAvailable } from './local-sendmail.js';
 
 export async function checkSmtp() {
   const port = Number(process.env.SMTP_PORT || 465);
@@ -15,5 +16,6 @@ export async function checkSmtp() {
     diagnostic('smtp_check_ok');
   } catch (error) {
     diagnostic('smtp_check_failed',{ code:diagnosticCode(error) });
+    if (await localMailAvailable()) diagnostic('local_mail_available');
   } finally { transport?.close(); }
 }
