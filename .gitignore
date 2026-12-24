@@ -11,3 +11,6 @@ backend/supabase/.branches/
 
 # Generated cPanel release bundle
 deploy/.cpanel-build/
+
+# Generated standalone Node hosting bundle
+/bingo-server/
