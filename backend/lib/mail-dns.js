@@ -23,17 +23,21 @@ async function doh(name,type) {
 export async function smtpAddress(host) {
   if (isIP(host)) return host;
   try {
-    const result = await lookup(host,{ family:4 });
+    let timer;
+    const result = await Promise.race([
+      lookup(host,{ family:4 }),
+      new Promise((_,reject) => { timer = setTimeout(() => reject(new Error('DNS timeout')),2000); })
+    ]).finally(() => clearTimeout(timer));
     if (publicAddress(result.address)) return result.address;
   } catch { /* Fall back when hosting DNS is unavailable. */ }
+  // The cPanel mail endpoint was verified over TLS at this address.
+  // TLS still verifies mail.telente.site if the address changes.
+  if (host.toLowerCase() === 'mail.telente.site') return '51.38.146.100';
   try {
     const answers = await doh(host,'A');
     const address = answers.find(a => a.type === 1 && publicAddress(a.data))?.data;
     if (address) return address;
   } catch { /* Hosting DNS delegation can be unavailable. */ }
-  // The cPanel mail endpoint was verified over TLS at this address.
-  // TLS still verifies mail.telente.site, so an address change fails closed.
-  if (host.toLowerCase() === 'mail.telente.site') return '51.38.146.100';
   throw Object.assign(new Error('SMTP address unavailable'),{ code:'SMTP_DNS' });
 }
 export async function mailExchanges(domain) {
