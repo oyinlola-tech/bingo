@@ -3,6 +3,7 @@ import pg from 'pg';
 import { pool } from '../lib/postgres.js';
 import { postgresConfig, databaseEndpoint } from '../lib/postgres-config.js';
 import { migrate } from '../migrate.js';
+import { migrationLock } from '../lib/postgres-legacy.js';
 import { identityKey } from '../lib/abuse.js';
 
 if (process.env.BINGO_ENV_FILE) process.loadEnvFile(process.env.BINGO_ENV_FILE);
@@ -42,7 +43,7 @@ try {
     await migrate();
     dest = await pool().connect();
     await dest.query('begin');
-    await dest.query("select pg_advisory_xact_lock(hashtextextended('bingo:migrations',0))");
+    await dest.query('select pg_advisory_xact_lock($1::bigint)', [migrationLock]);
     const occupied = await dest.query('select exists(select 1 from auth.users) or exists(select 1 from public.game_rooms) as occupied');
     if (occupied.rows[0].occupied) throw new Error('Destination is not empty; import refused');
     const bad = await source.query(

@@ -1,6 +1,7 @@
 // Node/Passenger entry point. The Godot export and API share one origin.
 import { createServer } from 'node:http';
-import { createReadStream, statSync, existsSync, readFile } from 'node:fs';
+import { createReadStream, statSync, existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import api from './api/index.js';
