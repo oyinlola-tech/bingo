@@ -14,8 +14,6 @@ on:
         description: Deploy to the pre-created CloudLinux Node.js Selector app bingo-node
         type: boolean
         default: false
-  push:
-    branches: [main]
 
 permissions:
   contents: read
