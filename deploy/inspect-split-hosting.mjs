@@ -105,8 +105,11 @@ for (const method of ['has_feature', 'list', 'get_owned_domains']) {
       for (const app of apps) if (app && String(app.name || '').includes('bingo')) {
         const safe = {};
         for (const key of ['name','domain','status','category','framework','runtime','runtime_tag',
-          'appdir','build_command','startup_command','output_dir','package_manager'])
+          'appdir','build_command','startup_command','output_dir','package_manager','source_type','branch','git_branch','mode'])
           if (app[key] !== undefined) safe[key] = app[key];
+        safe.availableFields = Object.keys(app);
+        safe.envKeys = app.env && typeof app.env === 'object' ? Object.keys(app.env) : null;
+        safe.envTextPresent = typeof app.env_text === 'string' && app.env_text.length > 0;
         safe.last_deploy = app.last_deploy ? {
           status: app.last_deploy.status, error_category: app.last_deploy.error_category
         } : null;
