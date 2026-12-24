@@ -21,3 +21,29 @@ for (const line of result.data.content.trim().split('\n').slice(-50)) {
     console.log(JSON.stringify(safe));
   } catch { /* Ignore incomplete records. */ }
 }
+
+async function privateFile(dir,file) {
+  const endpoint = new URL('/execute/Fileman/get_file_content',origin);
+  endpoint.searchParams.set('dir',dir);
+  endpoint.searchParams.set('file',file);
+  const r = await fetch(endpoint,{headers:{Authorization:'cpanel ' + CPANEL_USER + ':' + CPANEL_TOKEN},
+    redirect:'error',signal:AbortSignal.timeout(45000)});
+  const data = await r.json();
+  return r.ok && data.status === 1 ? data.data?.content : null;
+}
+const home = '/home/' + CPANEL_USER;
+const entry = await privateFile(home + '/bingo-passenger','app.js');
+const release = /releases\/([a-f0-9]{40}-\d+-\d+)\/server\.mjs/.exec(entry || '')?.[1];
+console.log('Installed release',release || 'unrecognized');
+const envFile = await privateFile(home,'.bingo-passenger.env');
+if (envFile) {
+  const { parseEnv } = await import('node:util');
+  const env = parseEnv(envFile);
+  console.log('Configuration presence',JSON.stringify({
+    smtpHostPresent:!!env.SMTP_HOST, smtpPortValid:['465','587'].includes(env.SMTP_PORT || '465'),
+    smtpUserPresent:!!env.SMTP_USER,smtpPasswordPresent:!!env.SMTP_PASSWORD,
+    emailFromPresent:!!env.EMAIL_FROM,turnstileSecretPresent:!!env.TURNSTILE_SECRET_KEY,
+    abuseSecretValid:Buffer.from(env.ABUSE_HASH_SECRET || '','base64').length >= 32,
+    expectedSmtpHost:env.SMTP_HOST === 'mail.telente.site'
+  }));
+}
