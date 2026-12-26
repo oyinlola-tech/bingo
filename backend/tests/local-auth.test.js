@@ -41,6 +41,9 @@ test('PostgreSQL accounts, codes, sessions and room synchronization', { skip:!ur
     assert.equal(before.n,0,'Unverified signup must not create an account');
     const { rows:[pending] } = await pool().query('select count(*)::int as n from auth.pending_signups where email=$1',[address]);
     assert.equal(pending.n,1);
+    const reserved = await call({ action:'register',email:'other-' + suffix + '@example.com',
+      username:username.toUpperCase(),password,confirm:password });
+    assert.equal(reserved.status,409,'Pending usernames are reserved case-insensitively');
     const code = messages.at(-1).html.match(/>(\d{8})</)?.[1];
     assert.ok(code);
     const verified = await call({ action:'confirm',email:address,otp:code,purpose:'signup' });

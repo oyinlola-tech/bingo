@@ -132,18 +132,23 @@ export async function localApi(b,req,res,services = {}) {
     req.bingoStage = 'password_hash';
     const hash = await hashPassword(b.password);
     req.bingoStage = 'pending_signup';
-    const pending = await pendingSignup(b.email,b.username,hash);
+    let pending;
+    try { pending = await pendingSignup(b.email,b.username,hash); }
+    catch (error) {
+      if (error.code === 'USERNAME_TAKEN') return reply(res,409,{ error:'That username is unavailable. Choose another.' });
+      throw error;
+    }
     if (!pending) {
       // Older releases stored unverified users. Let those users finish verification.
       const legacy = await findUser(b.email);
       if (legacy && !legacy.email_confirmed_at && legacy.raw_user_meta_data?.username === b.username)
         await sendCode(legacy,'signup',services.send,stage => { req.bingoStage = stage; });
-      return reply(res,200,{ message:'Check your email to verify your account.' });
+      return reply(res,200,{ message:'Check your email for your verification code. Check spam too.' });
     }
     req.bingoStage = 'verification_delivery';
     await deliverCode(pending.user,'signup',pending.code,services.send,stage => { req.bingoStage = stage; });
     diagnostic('registration_code_sent',{ requestId:req.bingoRequestId });
-    return reply(res,200,{ message:'Check your email to verify your account.' });
+    return reply(res,200,{ message:'Check your email for your verification code. Check spam too.' });
   }
   if (b.action === 'resend' || b.action === 'forgot') {
     if (!b.email) return reply(res,400,{ error:'Enter your email' });

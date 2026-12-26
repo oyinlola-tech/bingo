@@ -13,15 +13,21 @@ export async function pendingSignup(email,username,passwordHash) {
   const db = pool();
   const address = email.toLowerCase();
   await db.query('delete from auth.pending_signups where email in (select email from auth.pending_signups where expires_at<=now() limit 100)');
-  const existing = await db.query('select 1 from auth.users where email=$1 union all select 1 from public.profiles where lower(username)=lower($2) limit 1',
-    [address,username]);
+  const existing = await db.query('select 1 from auth.users where email=$1',[address]);
   if (existing.rowCount) return null;
-  await db.query(
+  const taken = await db.query('select 1 from public.profiles where lower(username)=lower($1)',[username]);
+  if (taken.rowCount) throw Object.assign(new Error('Username unavailable'),{ code:'USERNAME_TAKEN' });
+  try { await db.query(
     "insert into auth.pending_signups(email,id,username,password_hash,code_hash,code_expires_at,expires_at) " +
     "values($1,$2,$3,$4,$5,now()+interval '10 minutes',now()+interval '24 hours') " +
     "on conflict(email) do update set id=excluded.id,username=excluded.username,password_hash=excluded.password_hash," +
     "code_hash=excluded.code_hash,code_expires_at=excluded.code_expires_at,attempts=0,expires_at=excluded.expires_at",
-    [address,id,username,passwordHash,hashCode(id,code)]);
+    [address,id,username,passwordHash,hashCode(id,code)]); }
+  catch (error) {
+    if (error.code === '23505' && error.constraint === 'pending_signups_username_lower')
+      throw Object.assign(new Error('Username unavailable'),{ code:'USERNAME_TAKEN' });
+    throw error;
+  }
   return { user:asUser({ id,email:address,username }), code };
 }
 

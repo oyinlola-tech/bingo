@@ -229,7 +229,7 @@ func _submit_auth(mode: String) -> void:
 			forgot_button.show()
 	elif mode == "register":
 		_code_entry("signup", address)
-		_message("Enter the code sent to your email.")
+		_message("Check your inbox and spam folder for the verification code.")
 	else:
 		var session := await CloudApi.session()
 		if session.has("error"):
@@ -267,7 +267,7 @@ func _code_entry(purpose: String, address: String) -> void:
 		busy = true
 		var result := await CloudApi.request_api("resend" if purpose == "signup" else "forgot", {"email": email_address})
 		busy = false
-		_message(str(result.get("error", result.get("message", "Check your email."))))
+		_message(str(result.get("error", result.get("message", "Check your inbox and spam folder."))))
 	, false)
 	_button("Back to sign in", _auth.bind("login"))
 
@@ -284,7 +284,7 @@ func _forgot() -> void:
 			_message(result.error)
 		else:
 			_code_entry("recovery", address)
-			_message("If the account exists, a reset code was sent.")
+			_message("If the account exists, a reset code was sent. Check your inbox and spam folder.")
 	, true)
 	_button("Back to sign in", _auth.bind("login"))
 

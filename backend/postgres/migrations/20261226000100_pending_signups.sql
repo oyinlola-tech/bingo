@@ -12,3 +12,5 @@ create table auth.pending_signups (
 );
 create index pending_signups_expiry on auth.pending_signups(expires_at);
 revoke all on auth.pending_signups from public;
+-- Reserve names case-insensitively while verification is pending.
+create unique index pending_signups_username_lower on auth.pending_signups(lower(username));
