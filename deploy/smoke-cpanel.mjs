@@ -11,7 +11,7 @@ await new Promise(resolve => listener.close(resolve));
 const child = spawn(process.execPath,['deploy/.cpanel-build/server.mjs'],{
   env:{ ...process.env, DATABASE_URL:database, BINGO_DATABASE_MODE:'postgres', PORT:String(port),
     SESSION_SECRET:randomBytes(32).toString('base64'), ABUSE_HASH_SECRET:randomBytes(32).toString('base64'),
-    TURNSTILE_SITE_KEY:'test-site-key' }, stdio:['ignore','pipe','pipe'],
+    BINGO_TURNSTILE_ENABLED:'false', TURNSTILE_SITE_KEY:'test-site-key' }, stdio:['ignore','pipe','pipe'],
 });
 let failed = false;
 child.on('exit', () => { failed = true; });
@@ -23,7 +23,7 @@ try {
     try {
       const health = await fetch('http://127.0.0.1:' + port + '/api/challenge',{signal:AbortSignal.timeout(1000)});
       const page = await fetch('http://127.0.0.1:' + port + '/', {signal:AbortSignal.timeout(1000)});
-      ready = health.ok && page.ok && (await health.json()).site_key === 'test-site-key';
+      ready = health.ok && page.ok && (await health.json()).enabled === false;
       await page.body?.cancel();
       if (ready) break;
     } catch {}

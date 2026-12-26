@@ -1,3 +1,4 @@
+import { turnstileEnabled } from './turnstile.js';
 import { randomBytes } from 'node:crypto';
 import React from 'react';
 import { render } from '@react-email/render';
@@ -12,7 +13,7 @@ export async function checkRegistration() {
   let db;
   try {
     abuseKey('registration-check');
-    if (!process.env.EMAIL_FROM || !process.env.TURNSTILE_SECRET_KEY || !process.env.APP_URL)
+    if (!process.env.EMAIL_FROM || (turnstileEnabled() && !process.env.TURNSTILE_SECRET_KEY) || !process.env.APP_URL)
       throw Object.assign(new Error('Missing configuration'),{ code:'AUTH_CONFIG' });
     stage = 'account_insert';
     db = await pool().connect();

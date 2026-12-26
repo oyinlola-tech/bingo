@@ -33,7 +33,7 @@ func origin() -> String:
 	return str(ProjectSettings.get_setting("bingo/api_origin", "http://localhost:3000"))
 
 func _security_challenge() -> String:
-	if not OS.has_feature("web") or _challenge_active:
+	if _challenge_active:
 		return ""
 	_challenge_active = true
 	var http := HTTPRequest.new()
@@ -47,6 +47,12 @@ func _security_challenge() -> String:
 	http.queue_free()
 	var json := JSON.new()
 	if response[1] != 200 or json.parse((response[3] as PackedByteArray).get_string_from_utf8()) != OK or not json.data is Dictionary:
+		_challenge_active = false
+		return ""
+	if json.data.get("enabled", true) == false:
+		_challenge_active = false
+		return "__disabled__"
+	if not OS.has_feature("web"):
 		_challenge_active = false
 		return ""
 	var key := str(json.data.get("site_key", ""))
@@ -79,7 +85,7 @@ func request_api(action: String, fields: Dictionary = {}) -> Dictionary:
 			headers.append("Cookie: " + native_cookie)
 	var payload := fields.duplicate()
 	payload["action"] = action
-	if not captcha.is_empty(): payload["captcha"] = captcha
+	if not captcha.is_empty() and captcha != "__disabled__": payload["captcha"] = captcha
 	var err := http.request(origin() + "/api/index", headers, HTTPClient.METHOD_POST, JSON.stringify(payload))
 	if err != OK:
 		http.queue_free()

@@ -17,7 +17,7 @@ export async function checkHealth() {
   const challenge = await request('/api/challenge');
   const session = await request('/api/index',{action:'session'});
   let keyPresent = false;
-  try { keyPresent = typeof JSON.parse(challenge.body).site_key === 'string'; } catch {}
+  try { const data = JSON.parse(challenge.body); keyPresent = data.enabled === false || typeof data.site_key === 'string'; } catch {}
   console.log('Passenger HTTPS checks', JSON.stringify({
     landing:page.status, challenge:challenge.status, session:session.status, keyPresent
   }));
