@@ -1,4 +1,4 @@
 ---
 deployment:
   tasks:
-    - /bin/bash /home/telente/bingo-repo/deploy/cpanel-release.sh
+    - /bin/bash deploy/cpanel-git-deploy.sh
