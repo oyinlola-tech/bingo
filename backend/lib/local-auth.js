@@ -11,6 +11,7 @@ import { cookie, readCookie, unseal } from './security.js';
 import { deliverLocalMail } from './local-mail.js';
 import { waitForRoom } from './room-watch.js';
 import { diagnostic } from './diagnostics.js';
+import { pendingSignup, resendPendingSignup, confirmPendingSignup } from './pending-signup.js';
 
 async function transaction(fn) {
   const db = await pool().connect();
@@ -42,6 +43,9 @@ async function sendCode(user,purpose,send = sendTransactional,stage = () => {}) 
     'insert into auth.email_codes(user_id,purpose,code_hash,expires_at) values($1,$2,$3,now()+interval \'10 minutes\') ' +
     'on conflict(user_id,purpose) do update set code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0',
     [user.id,purpose,codeHash(user.id,purpose,code)]);
+  await deliverCode(user,purpose,code,send,stage);
+}
+async function deliverCode(user,purpose,code,send = sendTransactional,stage = () => {}) {
   stage('email_render');
   const html = await render(React.createElement(AuthMessage,{
     action:purpose, code, username:user.raw_user_meta_data?.username || '', origin:process.env.APP_URL
@@ -127,30 +131,30 @@ export async function localApi(b,req,res,services = {}) {
     }
     req.bingoStage = 'password_hash';
     const hash = await hashPassword(b.password);
-    let user;
-    req.bingoStage = 'account_insert';
-    try {
-      user = await transaction(async db => {
-        const r = await db.query('insert into auth.users(email,encrypted_password,raw_user_meta_data) values($1,$2,$3) returning *',
-          [b.email.toLowerCase(),hash,{ username:b.username }]);
-        return r.rows[0];
-      });
-    } catch (e) {
-      if (e.code !== '23505') throw e;
-      const existing = await findUser(b.email);
-      if (existing && !existing.email_confirmed_at && existing.raw_user_meta_data.username === b.username) {
-        req.bingoStage = 'verification_delivery';
-        await sendCode(existing,'signup',services.send,stage => { req.bingoStage = stage; });
-      }
+    req.bingoStage = 'pending_signup';
+    const pending = await pendingSignup(b.email,b.username,hash);
+    if (!pending) {
+      // Older releases stored unverified users. Let those users finish verification.
+      const legacy = await findUser(b.email);
+      if (legacy && !legacy.email_confirmed_at && legacy.raw_user_meta_data?.username === b.username)
+        await sendCode(legacy,'signup',services.send,stage => { req.bingoStage = stage; });
       return reply(res,200,{ message:'Check your email to verify your account.' });
     }
     req.bingoStage = 'verification_delivery';
-    await sendCode(user,'signup',services.send,stage => { req.bingoStage = stage; });
+    await deliverCode(pending.user,'signup',pending.code,services.send,stage => { req.bingoStage = stage; });
     diagnostic('registration_code_sent',{ requestId:req.bingoRequestId });
     return reply(res,200,{ message:'Check your email to verify your account.' });
   }
   if (b.action === 'resend' || b.action === 'forgot') {
     if (!b.email) return reply(res,400,{ error:'Enter your email' });
+    if (b.action === 'resend') {
+      const pending = await resendPendingSignup(b.email);
+      if (pending) {
+        try { await deliverCode(pending.user,'signup',pending.code,services.send); }
+        catch { console.error('Account code delivery failed'); }
+        return reply(res,200,{ message:'If the account is eligible, a code was sent.' });
+      }
+    }
     const user = await findUser(b.email);
     if (user && (b.action === 'resend' ? !user.email_confirmed_at : !!user.email_confirmed_at)) {
       try { await sendCode(user,b.action === 'resend' ? 'signup' : 'recovery',services.send); }
@@ -160,7 +164,8 @@ export async function localApi(b,req,res,services = {}) {
   }
   if (b.action === 'confirm') {
     if (!b.email || !b.otp || !b.purpose) return reply(res,400,{ error:'Enter your email and code' });
-    const user = await consumeCode(b.email,b.purpose,b.otp);
+    const pending = b.purpose === 'signup' ? await confirmPendingSignup(b.email,b.otp) : { found:false };
+    const user = pending.found ? pending.user : await consumeCode(b.email,b.purpose,b.otp);
     if (!user) return reply(res,400,{ error:'Code is invalid or expired' });
     const s = await openSession(user,b.purpose === 'recovery');
     if (!s) return reply(res,403,{ error:'Account unavailable' });
