@@ -105,7 +105,10 @@ async function captchaValid(token) {
 }
 const reply = (res,status,data) => res.status(status).json(data);
 export async function localApi(b,req,res,services = {}) {
-  if (b.action === 'register') req.bingoStage = 'rate_limit';
+  if (b.action === 'register') {
+    req.bingoStage = 'rate_limit';
+    diagnostic('registration_request',{ requestId:req.bingoRequestId });
+  }
   const authAction = ['register','login','forgot','confirm','resend','password','reset','logout'].includes(b.action);
   const ip = requestIp(req);
   const keys = [[b.action + ':ip:' + ip,authAction ? 20 : 240,authAction ? 900 : 60]];

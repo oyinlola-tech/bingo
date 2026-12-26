@@ -1,8 +1,7 @@
 import { Resend } from 'resend';
 import { createHash } from 'node:crypto';
 import { openSmtpTransport } from './smtp-options.js';
-import { localMailAvailable, sendLocalMail } from './local-sendmail.js';
-import { diagnostic, diagnosticCode } from './diagnostics.js';
+import { diagnostic } from './diagnostics.js';
 
 // SMTP is preferred on cPanel. Keep Resend available during the hosting transition.
 export async function sendTransactional(message, idempotencyKey) {
@@ -16,16 +15,13 @@ export async function sendTransactional(message, idempotencyKey) {
       ...message,
       ...(idempotencyKey ? { messageId:'<' + createHash('sha256').update(idempotencyKey).digest('hex') + '@bingo-mail>' } : {})
     };
-    // Prefer the hosting provider's local MTA for its own mailbox.
-    // This avoids opening a second SMTP connection for each verification code.
-    if (await localMailAvailable()) {
-      try { await sendLocalMail(payload); return; }
-      catch (error) { diagnostic('local_mail_failed',{ code:diagnosticCode(error) }); }
-    }
+    // Use the authenticated SMTP route for both health and verification mail.
+    // Do not retry an uncertain send through another transport.
     const transport = await openSmtpTransport();
     try {
       const result = await transport.sendMail(payload);
       if (!result.accepted?.length) throw Object.assign(new Error('SMTP rejected recipient'),{ code:'SMTP_REJECTED' });
+      diagnostic('smtp_message_accepted');
     } finally { transport.close(); }
     return;
   }
