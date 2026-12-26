@@ -23,7 +23,7 @@ try {
     try {
       const health = await fetch('http://127.0.0.1:' + port + '/api/challenge',{signal:AbortSignal.timeout(1000)});
       const page = await fetch('http://127.0.0.1:' + port + '/', {signal:AbortSignal.timeout(1000)});
-      ready = health.ok && page.ok && (await health.json()).enabled === true;
+      ready = health.ok && page.ok && (await health.json()).enabled === false;
       await page.body?.cancel();
       if (ready) break;
     } catch {}
