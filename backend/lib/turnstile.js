@@ -1,4 +1,5 @@
-// Only the server controls whether the optional challenge is required.
+// Temporarily paused while registration is being repaired.
+// Re-enable server-side verification here when the challenge is ready.
 export function turnstileEnabled() {
-  return process.env.BINGO_DATABASE_MODE === 'postgres' || process.env.BINGO_TURNSTILE_ENABLED !== 'false';
+  return false;
 }
