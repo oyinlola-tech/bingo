@@ -1,3 +1,4 @@
+import { turnstileEnabled } from './turnstile.js';
 import { randomInt, createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import React from 'react';
 import { render } from '@react-email/render';
@@ -111,7 +112,7 @@ export async function localApi(b,req,res,services = {}) {
       return reply(res,429,{ error:'Too many requests. Try again later.' });
   }
   if (b.action === 'register') req.bingoStage = 'captcha';
-  if (['register','login','forgot','resend'].includes(b.action) && !await (services.captchaValid || captchaValid)(b.captcha))
+  if (turnstileEnabled() && ['register','login','forgot','resend'].includes(b.action) && !await (services.captchaValid || captchaValid)(b.captcha))
     return reply(res,400,{ error:'Security check required' });
   if (b.action === 'register') {
     if (!b.username || !b.email || !b.password || b.password !== b.confirm)

@@ -1,3 +1,4 @@
+import { turnstileEnabled } from '../lib/turnstile.js';
 import { z } from 'zod';
 import { client, admin } from '../lib/supabase.js';
 import { cookie, readCookie, unseal } from '../lib/security.js';
@@ -122,7 +123,7 @@ export default async function handler(req, res) {
     }
     if (!await limit(req, b.action, ['login','forgot','register','resend'].includes(b.action) ? (b.identifier || b.email || '') : ''))
       return reply(res,429,{ error: 'Too many requests. Try again later.' });
-    if (['register','login','forgot','resend'].includes(b.action) && (!process.env.TURNSTILE_SITE_KEY || !b.captcha))
+    if (turnstileEnabled() && ['register','login','forgot','resend'].includes(b.action) && (!process.env.TURNSTILE_SITE_KEY || !b.captcha))
       return reply(res,400,{ error:'Security check required' });
     if (b.action === 'confirm') return await confirmToken(b,res);
     if (b.action === 'resend') {
