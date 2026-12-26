@@ -13,7 +13,7 @@ export async function checkRegistration() {
   let db;
   try {
     abuseKey('registration-check');
-    if (!process.env.EMAIL_FROM || (turnstileEnabled() && !process.env.TURNSTILE_SECRET_KEY) || !process.env.APP_URL)
+    if (!process.env.EMAIL_FROM || (turnstileEnabled() && (!process.env.TURNSTILE_SECRET_KEY || !process.env.TURNSTILE_SITE_KEY)) || !process.env.APP_URL)
       throw Object.assign(new Error('Missing configuration'),{ code:'AUTH_CONFIG' });
     stage = 'account_insert';
     db = await pool().connect();
