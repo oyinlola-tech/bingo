@@ -20,6 +20,7 @@ var mobile_inputs: JavaScriptObject
 var mobile_callbacks: Dictionary = {}
 var mobile_elapsed := 0.0
 var page_scroll: ScrollContainer
+var auth_loading: CanvasLayer
 
 func _ready() -> void:
 	theme = UITheme.get_theme()
@@ -212,31 +213,50 @@ func _auth(mode: String) -> void:
 		forgot_button.hide()
 	_button("Back to title", _title)
 
+func _show_auth_loading() -> void:
+	auth_loading = CanvasLayer.new()
+	auth_loading.layer = 100
+	add_child(auth_loading)
+	var overlay := preload("res://scripts/auth_loading.gd").new()
+	auth_loading.add_child(overlay)
+
+func _hide_auth_loading() -> void:
+	if is_instance_valid(auth_loading):
+		auth_loading.queue_free()
+		auth_loading = null
+	busy = false
+
 func _submit_auth(mode: String) -> void:
 	if busy: return
 	busy = true
 	var address := _value("email")
 	var data := {"password": _value("password")}
 	if mode == "register":
-		data.merge({"username": _value("username"), "email": _value("email"), "confirm": _value("confirm")})
+		data.merge({"username": _value("username"), "email": address, "confirm": _value("confirm")})
 	else:
 		data["identifier"] = _value("identifier")
+	_show_auth_loading()
+	# Give the canvas a frame before opening the browser security dialog.
+	await RenderingServer.frame_post_draw
 	var result := await CloudApi.request_api(mode, data)
-	busy = false
 	if result.has("error"):
+		_hide_auth_loading()
 		_message(result.error)
 		if mode == "login" and page == "Sign in" and str(result.error) == "Invalid credentials" and is_instance_valid(forgot_button):
 			forgot_button.show()
 	elif mode == "register":
 		_code_entry("signup", address)
+		_hide_auth_loading()
 		_message("Check your inbox and spam folder for the verification code.")
 	else:
 		var session := await CloudApi.session()
 		if session.has("error"):
+			_hide_auth_loading()
 			_message(session.error)
 			return
 		signed_in = true
 		_play()
+		_hide_auth_loading()
 
 func _code_entry(purpose: String, address: String) -> void:
 	_build("Verify email" if purpose == "signup" else "Reset password")
@@ -630,7 +650,7 @@ func _process(delta: float) -> void:
 					var bounds: Rect2 = page_scroll.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, page_scroll.size)
 					clip = rect.intersection(bounds)
 				mobile_inputs.place(key, rect.position.x, rect.position.y, rect.size.x, rect.size.y,
-					viewport_size.x, viewport_size.y, edit.text, edit.is_visible_in_tree() and clip.has_area(),
+					viewport_size.x, viewport_size.y, edit.text, edit.is_visible_in_tree() and clip.has_area() and not is_instance_valid(auth_loading),
 					(clip.position.x - rect.position.x) / maxf(rect.size.x, 1),
 					(clip.position.y - rect.position.y) / maxf(rect.size.y, 1),
 					(rect.end.x - clip.end.x) / maxf(rect.size.x, 1),
